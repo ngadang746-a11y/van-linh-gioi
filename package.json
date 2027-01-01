@@ -1,9 +1,0 @@
-{
-  "name": "van-linh-gioi",
-  "version": "0.1.0",
-  "private": true,
-  "description": "VAN LINH GIOI - game nhap vai the gioi mo 3D",
-  "type": "module",
-  "scripts": {"start": "node server/index.js"},
-  "dependencies": {"ws": "^8.18.0"}
-}
