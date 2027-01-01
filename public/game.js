@@ -1,32 +1,315 @@
-import * as THREE from 'three';
-const root=document.querySelector('#game');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc6d0);scene.fog=new THREE.Fog(0x9bc6d0,35,125);
-const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,250);camera.position.set(0,7,11);
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;root.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xe6f7ff,0x40523a,2));const sun=new THREE.DirectionalLight(0xffedc4,2.2);sun.position.set(-20,35,15);sun.castShadow=true;scene.add(sun);
-const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220,48,48),mat(0x477b48));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
-// Đồi thấp tạo chiều sâu địa hình
-for(let i=0;i<22;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;const h=2+Math.random()*7;const hill=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),mat(i%2?0x547d4b:0x66865a));hill.scale.set(8+Math.random()*9,h,7+Math.random()*9);hill.position.set(x,h*.45-1,z);scene.add(hill);}
-// Cây thông và cây tán tròn
-for(let i=0;i<95;i++){const x=(Math.random()-.5)*175,z=(Math.random()-.5)*175;if(Math.hypot(x,z)<10)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16,.25,2,7),mat(0x60452c));trunk.position.set(x,1,z);trunk.castShadow=true;scene.add(trunk);const tree=new THREE.Mesh(new THREE.ConeGeometry(1.3+Math.random(),3+Math.random()*2,7),mat(i%3?0x1e573e:0x2d6847));tree.position.set(x,3,z);tree.castShadow=true;scene.add(tree);}
-// Đá, đường mòn
-for(let i=0;i<45;i++){const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.5+Math.random()*.8,0),mat(0x777c73));rock.position.set((Math.random()-.5)*100,.35,(Math.random()-.5)*100);rock.scale.y=.6;scene.add(rock);}
-// Nhân vật
-const player=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.42,.85,4,8),mat(0x244b78));body.position.y=1;body.castShadow=true;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.32,16,12),mat(0xe7bd98));head.position.y=1.85;player.add(head);const hair=new THREE.Mesh(new THREE.SphereGeometry(.34,12,8),mat(0x20232b));hair.scale.set(1,.6,1);hair.position.set(0,2.02,0);player.add(hair);player.position.set(0,0,0);scene.add(player);
-// Linh thú hoang gần người chơi
-const beasts=[];function makeBeast(x,z,color,name){const g=new THREE.Group();const fur=mat(color);const torso=new THREE.Mesh(new THREE.SphereGeometry(.65,16,12),fur);torso.scale.set(1.2,.8,.8);torso.position.y=.65;g.add(torso);const h=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),fur);h.position.set(.55,1.05,0);g.add(h);for(let j=0;j<2;j++){const ear=new THREE.Mesh(new THREE.ConeGeometry(.13,.35,6),fur);ear.position.set(.45+j*.2,1.42,j%2?.18:-.18);g.add(ear);}const tail=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,8),fur);tail.rotation.z=-1.1;tail.position.set(-.85,.9,0);g.add(tail);g.position.set(x,0,z);g.userData={name,captured:false};scene.add(g);beasts.push(g);return g;}
-makeBeast(5,-4,0xd9e8ec,'Nguyệt Hồ');makeBeast(-9,-12,0x9b8bd0,'Tử Vân Miêu');makeBeast(15,8,0xc77b45,'Xích Linh Lang');
-// Linh thảo phát sáng
-const herbs=[];for(let i=0;i<18;i++){const g=new THREE.Group();const stem=new THREE.Mesh(new THREE.CylinderGeometry(.035,.05,.65,6),mat(0x58a45b));stem.position.y=.3;g.add(stem);for(let j=0;j<3;j++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.18,8,6),new THREE.MeshStandardMaterial({color:0x79dc85,emissive:0x174d20}));leaf.scale.set(1,.35,.6);leaf.position.set(Math.cos(j*2.1)*.2,.35+Math.sin(j)*.12,Math.sin(j*2.1)*.2);g.add(leaf);}g.position.set((Math.random()-.5)*45,0,(Math.random()-.5)*45);scene.add(g);herbs.push(g);}
-const state={x:0,z:0,herbs:0,relics:0,beasts:[],dx:0,dz:0};let ws=null,myId=null,remote=[];const $=id=>document.getElementById(id);function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2100)}
-function nearest(list){let best=null,d=999;for(const b of list){const n=b.position.distanceTo(player.position);if(n<d){d=n;best=b;}}return {best,d};}
-$('capture').onclick=()=>{const {best,d}=nearest(beasts.filter(b=>!b.userData.captured));if(!best||d>5){toast('Chưa có linh thú ở gần. Hãy khám phá xung quanh!');return;}const methods=['Bạn kết bạn thành công với','Bạn dùng linh phù thu phục được','Sau trận chiến, linh thú chấp nhận đi theo bạn:'];const m=Math.floor(Math.random()*3);best.userData.captured=true;scene.remove(best);state.beasts.push(best.userData.name);toast(methods[m]+' '+best.userData.name+'!');updateBag();save();};
-$('bag').onclick=()=>{$('panel').classList.toggle('hidden');updateBag();};$('close').onclick=()=>$('panel').classList.add('hidden');function updateBag(){$('herbs').textContent=state.herbs;$('relics').textContent=state.relics;$('bagHerbs').textContent=state.herbs;$('bagRelics').textContent=state.relics;$('beasts').textContent=state.beasts.length?state.beasts.join(' · '):'Chưa có linh thú.';}
-$('online').onclick=()=>{if(ws&&ws.readyState===1){ws.close();return;}const url=`ws://${location.host}`;try{ws=new WebSocket(url);ws.onopen=()=>{$('net').textContent='Đang trực tuyến';toast('Đã kết nối máy chủ!');};ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.type==='welcome'){myId=m.id;}if(m.type==='players'){remote=m.players.filter(p=>p.id!==myId);syncRemote();}};ws.onclose=()=>{$('net').textContent='Đang chơi đơn';remote=[];syncRemote();toast('Đã ngắt kết nối máy chủ');};ws.onerror=()=>toast('Không kết nối được máy chủ.');}catch{toast('Không thể kết nối máy chủ.');}};
-const remoteMeshes=new Map();function syncRemote(){for(const p of remote){if(!remoteMeshes.has(p.id)){const g=new THREE.Group();const mesh=new THREE.Mesh(new THREE.CapsuleGeometry(.4,.8,4,8),mat(p.color));mesh.position.y=1;g.add(mesh);scene.add(g);remoteMeshes.set(p.id,g);}const g=remoteMeshes.get(p.id);g.position.set(p.x,0,p.z);}for(const [id,g] of remoteMeshes)if(!remote.some(p=>p.id===id)){scene.remove(g);remoteMeshes.delete(id);}}
-let saveTimer=0;function save(){fetch('/api/save',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:'local-player',name:'Lữ khách',beasts:state.beasts,herbs:state.herbs,relics:state.relics})}).catch(()=>{});}
-// Cần điều khiển cảm ứng
-const joy=$('joy'),stick=$('stick');let pointer=null;function setJoy(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const len=Math.hypot(dx,dy),max=37;if(len>max){dx=dx/len*max;dy=dy/len*max;}stick.style.transform=`translate(${dx}px,${dy}px)`;state.dx=dx/max;state.dz=dy/max;}joy.addEventListener('pointerdown',e=>{pointer=e.pointerId;joy.setPointerCapture(pointer);setJoy(e);});joy.addEventListener('pointermove',e=>{if(e.pointerId===pointer)setJoy(e);});function endJoy(){pointer=null;state.dx=state.dz=0;stick.style.transform='';}joy.addEventListener('pointerup',endJoy);joy.addEventListener('pointercancel',endJoy);
-// Thu thập linh thảo khi đi gần
-let lastCollect=0;const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(Math.abs(state.dx)+Math.abs(state.dz)>.05){const v=new THREE.Vector3(state.dx,0,state.dz).normalize();player.position.x+=v.x*dt*7;player.position.z+=v.z*dt*7;player.rotation.y=Math.atan2(v.x,v.z);player.position.x=THREE.MathUtils.clamp(player.position.x,-95,95);player.position.z=THREE.MathUtils.clamp(player.position.z,-95,95);}const target=new THREE.Vector3(player.position.x,player.position.y+3.7,player.position.z+7.5);camera.position.lerp(target,1-Math.pow(.001,dt));camera.lookAt(player.position.x,1,player.position.z);for(const b of beasts)if(!b.userData.captured)b.rotation.y+=dt*.35;const now=performance.now();for(let i=herbs.length-1;i>=0;i--){if(herbs[i].position.distanceTo(player.position)<1.7&&now-lastCollect>650){scene.remove(herbs[i]);herbs.splice(i,1);state.herbs++;lastCollect=now;updateBag();toast('Thu thập được 1 linh thảo!');save();break;}}if(ws&&ws.readyState===1&&myId)ws.send(JSON.stringify({type:'move',x:player.position.x,z:player.position.z}));renderer.render(scene,camera);}animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});updateBag();
+import * as THREE from
+  "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+
+const container = document.getElementById("scene");
+const loading = document.getElementById("loading");
+const statusText = document.getElementById("status");
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x91b8c4);
+scene.fog = new THREE.Fog(0x91b8c4, 35, 110);
+
+const camera = new THREE.PerspectiveCamera(
+  65,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  200
+);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+container.appendChild(renderer.domElement);
+
+// ÁNH SÁNG
+const sunlight = new THREE.DirectionalLight(0xffedca, 2.2);
+sunlight.position.set(15, 25, 10);
+sunlight.castShadow = true;
+scene.add(sunlight);
+
+scene.add(new THREE.HemisphereLight(0xc9eaff, 0x42613b, 1.5));
+
+// MẶT ĐẤT
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(180, 180),
+  new THREE.MeshStandardMaterial({
+    color: 0x507c42,
+    roughness: 1
+  })
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+// ĐƯỜNG ĐẤT
+const path = new THREE.Mesh(
+  new THREE.PlaneGeometry(9, 180),
+  new THREE.MeshStandardMaterial({ color: 0xb49a6b })
+);
+
+path.rotation.x = -Math.PI / 2;
+path.position.y = 0.025;
+scene.add(path);
+
+// CÂY CỐI
+function createTree(x, z, scale = 1) {
+  const tree = new THREE.Group();
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.25, 0.4, 3, 7),
+    new THREE.MeshStandardMaterial({ color: 0x65452d })
+  );
+
+  trunk.position.y = 1.5;
+  trunk.castShadow = true;
+  tree.add(trunk);
+
+  const leaves = new THREE.Mesh(
+    new THREE.ConeGeometry(1.8, 4, 7),
+    new THREE.MeshStandardMaterial({ color: 0x245c35 })
+  );
+
+  leaves.position.y = 4;
+  leaves.castShadow = true;
+  tree.add(leaves);
+
+  tree.position.set(x, 0, z);
+  tree.scale.setScalar(scale);
+  scene.add(tree);
+}
+
+for (let i = 0; i < 100; i++) {
+  const x = (Math.random() - 0.5) * 130;
+  const z = (Math.random() - 0.5) * 150;
+
+  if (Math.abs(x) < 7) continue;
+
+  createTree(
+    x,
+    z,
+    0.7 + Math.random() * 0.8
+  );
+}
+
+// ĐÁ
+for (let i = 0; i < 35; i++) {
+  const rock = new THREE.Mesh(
+    new THREE.DodecahedronGeometry(
+      0.5 + Math.random() * 1.2
+    ),
+    new THREE.MeshStandardMaterial({ color: 0x777d77 })
+  );
+
+  rock.position.set(
+    (Math.random() - 0.5) * 100,
+    0.5,
+    (Math.random() - 0.5) * 100
+  );
+
+  rock.castShadow = true;
+  scene.add(rock);
+}
+
+// NHÂN VẬT
+const player = new THREE.Group();
+
+const body = new THREE.Mesh(
+  new THREE.CapsuleGeometry(0.45, 1, 4, 8),
+  new THREE.MeshStandardMaterial({ color: 0x263f6b })
+);
+
+body.position.y = 1;
+body.castShadow = true;
+player.add(body);
+
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(0.38, 16, 16),
+  new THREE.MeshStandardMaterial({ color: 0xf0c5a0 })
+);
+
+head.position.y = 1.95;
+head.castShadow = true;
+player.add(head);
+
+const hair = new THREE.Mesh(
+  new THREE.SphereGeometry(0.39, 16, 12),
+  new THREE.MeshStandardMaterial({ color: 0x171820 })
+);
+
+hair.position.y = 2.15;
+hair.scale.set(1, 0.65, 1);
+player.add(hair);
+
+player.position.set(0, 0, 5);
+scene.add(player);
+
+// CAMERA
+camera.position.set(0, 5, 11);
+camera.lookAt(player.position);
+
+// ĐIỀU KHIỂN
+const keys = {};
+let joyX = 0;
+let joyY = 0;
+let jumping = false;
+let jumpSpeed = 0;
+
+window.addEventListener("keydown", (event) => {
+  keys[event.key.toLowerCase()] = true;
+});
+
+window.addEventListener("keyup", (event) => {
+  keys[event.key.toLowerCase()] = false;
+});
+
+const joystick = document.getElementById("joystick");
+const stick = document.getElementById("stick");
+
+let dragging = false;
+
+function moveJoystick(event) {
+  const rect = joystick.getBoundingClientRect();
+  const centerX = rect.left + rect.width / 2;
+  const centerY = rect.top + rect.height / 2;
+
+  let dx = event.clientX - centerX;
+  let dy = event.clientY - centerY;
+
+  const max = 32;
+  const distance = Math.hypot(dx, dy);
+
+  if (distance > max) {
+    dx = dx / distance * max;
+    dy = dy / distance * max;
+  }
+
+  joyX = dx / max;
+  joyY = dy / max;
+
+  stick.style.transform =
+    `translate(${dx}px, ${dy}px)`;
+}
+
+joystick.addEventListener("pointerdown", (event) => {
+  dragging = true;
+  joystick.setPointerCapture(event.pointerId);
+  moveJoystick(event);
+});
+
+joystick.addEventListener("pointermove", (event) => {
+  if (dragging) moveJoystick(event);
+});
+
+function releaseJoystick() {
+  dragging = false;
+  joyX = 0;
+  joyY = 0;
+  stick.style.transform = "translate(0, 0)";
+}
+
+joystick.addEventListener("pointerup", releaseJoystick);
+joystick.addEventListener("pointercancel", releaseJoystick);
+
+// NHẢY
+function jump() {
+  if (!jumping) {
+    jumping = true;
+    jumpSpeed = 0.16;
+  }
+}
+
+document.getElementById("jump").addEventListener("click", jump);
+
+// TƯƠNG TÁC
+document.getElementById("interact").addEventListener("click", () => {
+  statusText.textContent = "Đang quan sát xung quanh";
+  setTimeout(() => {
+    statusText.textContent = "Đang khám phá";
+  }, 1800);
+});
+
+// VÒNG LẶP GAME
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const delta = Math.min(clock.getDelta(), 0.05);
+
+  let forward = 0;
+  let sideways = 0;
+
+  if (keys["w"] || keys["arrowup"]) forward += 1;
+  if (keys["s"] || keys["arrowdown"]) forward -= 1;
+  if (keys["a"] || keys["arrowleft"]) sideways -= 1;
+  if (keys["d"] || keys["arrowright"]) sideways += 1;
+
+  forward -= joyY;
+  sideways += joyX;
+
+  const length = Math.hypot(forward, sideways);
+
+  if (length > 1) {
+    forward /= length;
+    sideways /= length;
+  }
+
+  const speed = 7 * delta;
+
+  player.position.z -= forward * speed;
+  player.position.x += sideways * speed;
+
+  player.position.x = THREE.MathUtils.clamp(
+    player.position.x, -75, 75
+  );
+
+  player.position.z = THREE.MathUtils.clamp(
+    player.position.z, -75, 75
+  );
+
+  if (length > 0.1) {
+    player.rotation.y = Math.atan2(sideways, forward);
+  }
+
+  if (jumping) {
+    player.position.y += jumpSpeed;
+    jumpSpeed -= 0.009;
+
+    if (player.position.y <= 0) {
+      player.position.y = 0;
+      jumping = false;
+      jumpSpeed = 0;
+    }
+  }
+
+  const targetCamera = new THREE.Vector3(
+    player.position.x,
+    player.position.y + 5,
+    player.position.z + 9
+  );
+
+  camera.position.lerp(targetCamera, 0.08);
+
+  camera.lookAt(
+    player.position.x,
+    player.position.y + 1,
+    player.position.z
+  );
+
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+loading.style.display = "none";
+animate();
