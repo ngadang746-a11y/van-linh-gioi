@@ -1,21 +1,24 @@
-px* {
+
+* {
   box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
 html, body {
   width: 100%;
   height: 100%;
-  margin: 0;
   overflow: hidden;
   font-family: Arial, sans-serif;
   background: #101b20;
   color: white;
+  touch-action: none;
 }
 
 #game {
+  position: relative;
   width: 100%;
   height: 100%;
-  position: relative;
   overflow: hidden;
 }
 
@@ -26,143 +29,158 @@ html, body {
 }
 
 #scene canvas {
+  display: block;
   width: 100%;
   height: 100%;
-  display: block;
 }
 
 .top-bar {
   position: absolute;
-  z-index: 3;
+  z-index: 5;
   top: 12px;
   left: 12px;
   right: 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.55);
   pointer-events: none;
 }
 
 .logo {
-  color: #f2d18a;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: bold;
-  text-shadow: 0 2px 8px #000;
+  color: #f5d77a;
+  letter-spacing: 1px;
 }
 
 .version {
-  font-size: 10px;
-  color: #eee;
-  background: #17251dcc;
-  padding: 7px 10px;
-  border-radius: 8px;
+  font-size: 11px;
+  color: #ddd;
 }
 
 .status {
   position: absolute;
-  z-index: 3;
-  top: 55px;
+  z-index: 5;
+  top: 70px;
   left: 12px;
-  padding: 10px;
+  padding: 10px 13px;
   border-radius: 10px;
-  background: #10231dcc;
-  font-size: 11px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 12px;
   line-height: 1.8;
   pointer-events: none;
 }
 
 .status span {
-  color: #f2d18a;
-}
-
-.game-message {
-  position: absolute;
-  z-index: 3;
-  bottom: 105px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 90%;
-  text-align: center;
-  font-size: 11px;
-  color: #fff1c9;
-  text-shadow: 0 2px 5px #000;
-  pointer-events: none;
+  color: #f5d77a;
 }
 
 #loading {
   position: absolute;
-  z-index: 5;
+  z-index: 10;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  padding: 12px 18px;
-  background: #14251f;
-  border: 1px solid #b69b5d;
-  border-radius: 10px;
-  font-size: 13px;
+  width: 85%;
+  text-align: center;
+  color: #f5d77a;
+  font-size: 16px;
+}
+
+.game-message {
+  position: absolute;
+  z-index: 5;
+  bottom: 145px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  text-align: center;
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 1px 1px 4px #000;
+  pointer-events: none;
 }
 
 .mobile-controls {
   position: absolute;
-  z-index: 4;
-  bottom: 18px;
-  left: 18px;
-  right: 18px;
+  z-index: 6;
+  bottom: 20px;
+  left: 0;
+  right: 0;
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
+  padding: 0 20px;
   pointer-events: none;
 }
 
 #joystick {
-  width: 105px;
-  height: 105px;
-  border: 2px solid #ffffff88;
+  width: 112px;
+  height: 112px;
   border-radius: 50%;
-  background: #10231f88;
+  border: 2px solid rgba(255,255,255,0.5);
+  background: rgba(0,0,0,0.3);
   display: flex;
-  align-items: center;
   justify-content: center;
-  touch-action: none;
+  align-items: center;
   pointer-events: auto;
+  touch-action: none;
 }
 
 #stick {
-  width: 43px;
-  height: 43px;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
-  background: #d8bd7cdd;
-  border: 2px solid #fff;
+  background: rgba(255,255,255,0.65);
+  border: 2px solid white;
+  transition: transform 0.04s;
 }
 
 .action-buttons {
   display: flex;
-  flex-direction: column;
   gap: 10px;
   pointer-events: auto;
 }
 
 .action-buttons button {
-  min-width: 85px;
-  padding: 12px;
-  border: 1px solid #e5ca89;
+  min-width: 72px;
+  min-height: 48px;
+  padding: 10px;
+  border: 1px solid #e9d18a;
   border-radius: 12px;
-  background: #172b23dd;
+  background: rgba(25, 45, 35, 0.85);
   color: white;
   font-weight: bold;
-  touch-action: manipulation;
+  font-size: 12px;
 }
 
 .action-buttons button:active {
-  background: #806a3b;
+  background: #8b6b2b;
 }
 
 @media (min-width: 800px) {
-  .mobile-controls {
-    opacity: 0.55;
+  .top-bar {
+    left: 25px;
+    right: 25px;
+    top: 20px;
   }
 
-  .logo {
-    font-size: 25px;
+  .status {
+    top: 85px;
+    left: 25px;
+    font-size: 14px;
+  }
+
+  #joystick {
+    width: 130px;
+    height: 130px;
+  }
+
+  .game-message {
+    bottom: 170px;
+    font-size: 15px;
   }
 }
