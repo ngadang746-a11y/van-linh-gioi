@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VẠN LINH GIỚI</title>
+  <style>
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #101b20;
+  color: white;
+  touch-action: none;
+}
+
+#game {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+#scene canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.top-bar {
+  position: absolute;
+  z-index: 5;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 15px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.logo {
+  font-size: 18px;
+  font-weight: bold;
+  color: #f5d77a;
+  letter-spacing: 1px;
+}
+
+.version {
+  font-size: 11px;
+  color: #ddd;
+}
+
+.status {
+  position: absolute;
+  z-index: 5;
+  top: 70px;
+  left: 12px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.55);
+  font-size: 12px;
+  line-height: 1.8;
+  pointer-events: none;
+}
+
+.status span {
+  color: #f5d77a;
+}
+
+#loading {
+  position: absolute;
+  z-index: 10;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 85%;
+  text-align: center;
+  color: #f5d77a;
+  font-size: 16px;
+}
+
+.game-message {
+  position: absolute;
+  z-index: 5;
+  bottom: 145px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  text-align: center;
+  font-size: 12px;
+  color: #fff;
+  text-shadow: 1px 1px 4px #000;
+  pointer-events: none;
+}
+
+.mobile-controls {
+  position: absolute;
+  z-index: 6;
+  bottom: 20px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 0 20px;
+  pointer-events: none;
+}
+
+#joystick {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.5);
+  background: rgba(0,0,0,0.3);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#stick {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.65);
+  border: 2px solid white;
+  transition: transform 0.04s;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.action-buttons button {
+  min-width: 72px;
+  min-height: 48px;
+  padding: 10px;
+  border: 1px solid #e9d18a;
+  border-radius: 12px;
+  background: rgba(25, 45, 35, 0.85);
+  color: white;
+  font-weight: bold;
+  font-size: 12px;
+}
+
+.action-buttons button:active {
+  background: #8b6b2b;
+}
+
+@media (min-width: 800px) {
+  .top-bar {
+    left: 25px;
+    right: 25px;
+    top: 20px;
+  }
+
+  .status {
+    top: 85px;
+    left: 25px;
+    font-size: 14px;
+  }
+
+  #joystick {
+    width: 130px;
+    height: 130px;
+  }
+
+  .game-message {
+    bottom: 170px;
+    font-size: 15px;
+  }
+}
+
+#game { height: 100dvh; }
+.status { top: 76px; }
+.game-message { bottom: calc(150px + env(safe-area-inset-bottom)); }
+.mobile-controls { bottom: calc(16px + env(safe-area-inset-bottom)); padding: 0 12px; }
+#joystick { flex: none; touch-action: none; }
+.action-buttons { flex-wrap: wrap; justify-content: flex-end; max-width: 180px; gap: 8px; }
+.action-buttons button { touch-action: none; user-select: none; -webkit-user-select: none; }
+#bag { position:absolute; z-index:20; left:50%; top:50%; transform:translate(-50%,-50%); width:min(85%,320px); max-height:60%; overflow:auto; padding:16px; border-radius:14px; background:rgba(10,20,18,.95); border:1px solid #e9d18a; line-height:1.9; font-size:14px; }
+#bag[hidden] { display:none; }
+</style>
+</head>
+<body>
+  <div id="game">
+    <header class="top-bar">
+      <div class="logo">VẠN LINH GIỚI</div>
+      <div class="version">PHIÊN BẢN 0.1</div>
+    </header>
+
+    <div class="status">
+      <div>Nhân vật: <span>Lữ khách</span></div>
+      <div>Cảnh giới: <span>Phàm nhân</span></div>
+      <div>Trạng thái: <span id="status">Đang khám phá</span></div>
+    </div>
+
+    <div id="loading">Đang mở thế giới Vạn Linh Giới...</div>
+    <div id="scene"></div>
+
+    <div class="game-message">
+      Khám phá thế giới • Tìm kiếm linh thú • Bước vào con đường tu luyện
+    </div>
+
+    <div id="bag" hidden></div>
+
+    <div class="mobile-controls">
+      <div id="joystick">
+        <div id="stick"></div>
+      </div>
+      <div class="action-buttons">
+        <button id="jump">Nhảy</button>
+        <button id="bagBtn">Túi đồ</button>
+        <button id="interact">Thu phục</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+
+async function startGame() {
+  const container = document.getElementById("scene");
+  const loading = document.getElementById("loading");
+  const statusText = document.getElementById("status");
+  const joystick = document.getElementById("joystick");
+  const stick = document.getElementById("stick");
+  const jumpButton = document.getElementById("jump");
+  const interactButton = document.getElementById("interact");
+
+  try {
+    const THREE = await import(
+      "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+    );
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9bc9e8);
+    scene.fog = new THREE.Fog(0x9bc9e8, 35, 110);
+
+    const camera = new THREE.PerspectiveCamera(
+      65,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      200
+    );
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true
+    });
+
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Ánh sáng
+    const sunlight = new THREE.DirectionalLight(0xffffff, 2);
+    sunlight.position.set(20, 35, 15);
+    sunlight.castShadow = true;
+    scene.add(sunlight);
+
+    scene.add(new THREE.HemisphereLight(0xc9e8ff, 0x52633b, 1.5));
+
+    // Mặt đất
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(200, 200),
+      new THREE.MeshStandardMaterial({ color: 0x477b3d })
+    );
+
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Đường đất
+    const road = new THREE.Mesh(
+      new THREE.PlaneGeometry(9, 200),
+      new THREE.MeshStandardMaterial({ color: 0x9b815d })
+    );
+
+    road.rotation.x = -Math.PI / 2;
+    road.position.y = 0.02;
+    scene.add(road);
+
+    const obstacles = [];
+
+    // Tạo cây
+    function createTree(x, z) {
+      const tree = new THREE.Group();
+
+      const trunk = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.28, 2, 7),
+        new THREE.MeshStandardMaterial({ color: 0x68452b })
+      );
+
+      trunk.position.y = 1;
+      tree.add(trunk);
+
+      const leaves = new THREE.Mesh(
+        new THREE.ConeGeometry(1.2, 3, 7),
+        new THREE.MeshStandardMaterial({ color: 0x216b35 })
+      );
+
+      leaves.position.y = 3;
+      tree.add(leaves);
+
+      tree.position.set(x, 0, z);
+      tree.traverse(object => {
+        if (object.isMesh) object.castShadow = true;
+      });
+
+      scene.add(tree);
+      obstacles.push({ x, z, r: 0.35 });
+    }
+
+    // Tạo rừng
+    for (let i = 0; i < 100; i++) {
+      const x = (Math.random() - 0.5) * 90;
+      const z = (Math.random() - 0.5) * 100;
+
+      if (Math.abs(x) > 7) createTree(x, z);
+    }
+
+    // Tạo đá (chừa trống con đường)
+    for (let i = 0; i < 35; i++) {
+      const x = (Math.random() - 0.5) * 80;
+      const z = (Math.random() - 0.5) * 90;
+      if (Math.abs(x) < 7) continue;
+      const radius = 0.4 + Math.random() * 0.8;
+      const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(radius),
+        new THREE.MeshStandardMaterial({ color: 0x777b80 })
+      );
+      rock.position.set(x, radius * 0.6, z);
+      rock.castShadow = true;
+      scene.add(rock);
+      obstacles.push({ x, z, r: radius * 0.8 });
+    }
+
+    // Linh thú và túi đồ (lưu trên máy người chơi)
+    const kinds = [
+      { name: "Hỏa Hồ", color: 0xff6a2b },
+      { name: "Thủy Linh Thỏ", color: 0x4fc3ff },
+      { name: "Lôi Điêu", color: 0xffe14d },
+      { name: "Mộc Linh", color: 0x7cff6b }
+    ];
+    let bag = {};
+    try { bag = JSON.parse(localStorage.getItem("vlg-bag")) || {}; } catch {}
+
+    const beasts = [];
+    function placeBeast(beast) {
+      beast.mesh.position.set((Math.random() - 0.5) * 50, 0.6, (Math.random() - 0.5) * 60);
+      beast.mesh.visible = true;
+    }
+    for (let i = 0; i < 10; i++) {
+      const kind = kinds[i % kinds.length];
+      const material = new THREE.MeshStandardMaterial({ color: kind.color, emissive: kind.color, emissiveIntensity: 0.35 });
+      const mesh = new THREE.Group();
+      mesh.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 12), material));
+      for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.45, 6), material);
+        ear.position.set(side * 0.28, 0.55, 0);
+        mesh.add(ear);
+      }
+      scene.add(mesh);
+      const beast = { mesh, kind, dir: Math.random() * Math.PI * 2 };
+      placeBeast(beast);
+      beasts.push(beast);
+    }
+
+    const bagPanel = document.getElementById("bag");
+    function showBag() {
+      const rows = Object.entries(bag).map(([name, n]) => `<div>${name} × ${Number(n)}</div>`).join("");
+      bagPanel.innerHTML = "<b>TÚI LINH THÚ</b>" + (rows || "<div>Chưa có linh thú nào.</div>") + "<small>Bấm Túi đồ lần nữa để đóng</small>";
+    }
+    document.getElementById("bagBtn").addEventListener("pointerdown", () => {
+      showBag();
+      bagPanel.hidden = !bagPanel.hidden;
+    });
+
+    // Nhân vật
+    const player = new THREE.Group();
+
+    const body = new THREE.Mesh(
+      new THREE.CapsuleGeometry(0.45, 0.9, 4, 8),
+      new THREE.MeshStandardMaterial({ color: 0x2858a0 })
+    );
+
+    body.position.y = 1.05;
+    player.add(body);
+
+    const head = new THREE.Mesh(
+      new THREE.SphereGeometry(0.38, 16, 16),
+      new THREE.MeshStandardMaterial({ color: 0xf0c39a })
+    );
+
+    head.position.y = 1.95;
+    player.add(head);
+
+    player.position.set(0, 0, 5);
+    scene.add(player);
+
+    // Camera
+    camera.position.set(0, 5, 10);
+    camera.lookAt(player.position);
+
+    // Điều khiển
+    const keys = {};
+    let moveX = 0;
+    let moveZ = 0;
+    let velocityY = 0;
+    let onGround = true;
+    let facing = 0;
+
+    window.addEventListener("keydown", event => {
+      keys[event.key.toLowerCase()] = true;
+    });
+
+    window.addEventListener("keyup", event => {
+      keys[event.key.toLowerCase()] = false;
+    });
+
+    // Cần điều khiển cảm ứng
+    let joystickActive = false;
+
+    joystick.addEventListener("pointerdown", event => {
+      joystickActive = true;
+      joystick.setPointerCapture(event.pointerId);
+      updateJoystick(event);
+    });
+
+    joystick.addEventListener("pointermove", event => {
+      if (joystickActive) updateJoystick(event);
+    });
+
+    function updateJoystick(event) {
+      const rect = joystick.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+
+      let dx = event.clientX - centerX;
+      let dy = event.clientY - centerY;
+
+      const max = rect.width * 0.32;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance > max) {
+        dx = dx / distance * max;
+        dy = dy / distance * max;
+      }
+
+      moveX = dx / max;
+      moveZ = dy / max;
+
+      stick.style.transform =
+        `translate(${dx}px, ${dy}px)`;
+    }
+
+    function stopJoystick() {
+      joystickActive = false;
+      moveX = 0;
+      moveZ = 0;
+      stick.style.transform = "translate(0px, 0px)";
+    }
+
+    joystick.addEventListener("pointerup", stopJoystick);
+    joystick.addEventListener("pointercancel", stopJoystick);
+
+    // Nhảy
+    jumpButton.addEventListener("pointerdown", () => {
+      if (onGround) {
+        velocityY = 8;
+        onGround = false;
+      }
+    });
+
+    // Thu phục
+    interactButton.addEventListener("pointerdown", () => {
+      let best = null;
+      let bestDistance = 3;
+      for (const beast of beasts) {
+        if (!beast.mesh.visible) continue;
+        const d = Math.hypot(beast.mesh.position.x - player.position.x, beast.mesh.position.z - player.position.z);
+        if (d < bestDistance) { best = beast; bestDistance = d; }
+      }
+      if (!best) {
+        statusText.textContent = "Không có linh thú ở gần";
+        return;
+      }
+      if (Math.random() < 0.7) {
+        best.mesh.visible = false;
+        bag[best.kind.name] = (bag[best.kind.name] || 0) + 1;
+        try { localStorage.setItem("vlg-bag", JSON.stringify(bag)); } catch {}
+        showBag();
+        statusText.textContent = "Đã thu phục " + best.kind.name + "!";
+        setTimeout(() => placeBeast(best), 8000);
+      } else {
+        statusText.textContent = best.kind.name + " thoát được, thử lại!";
+      }
+    });
+
+    window.addEventListener("blur", () => {
+      for (const key in keys) keys[key] = false;
+      stopJoystick();
+    });
+    joystick.addEventListener("lostpointercapture", stopJoystick);
+
+    // Vòng lặp game
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+
+      const delta = Math.min(clock.getDelta(), 0.05);
+
+      let x = moveX;
+      let z = moveZ;
+
+      if (keys["w"] || keys["arrowup"]) z -= 1;
+      if (keys["s"] || keys["arrowdown"]) z += 1;
+      if (keys["a"] || keys["arrowleft"]) x -= 1;
+      if (keys["d"] || keys["arrowright"]) x += 1;
+
+      const length = Math.hypot(x, z);
+
+      if (length > 0) {
+        x /= length;
+        z /= length;
+
+        player.position.x += x * 7 * delta;
+        player.position.z += z * 7 * delta;
+
+        facing = Math.atan2(x, z);
+        player.rotation.y = facing;
+      }
+
+      // Va chạm với cây, đá
+      if (player.position.y < 1) {
+        for (const o of obstacles) {
+          const dx = player.position.x - o.x;
+          const dz = player.position.z - o.z;
+          const d = Math.hypot(dx, dz);
+          const min = o.r + 0.45;
+          if (d > 0 && d < min) {
+            player.position.x = o.x + dx / d * min;
+            player.position.z = o.z + dz / d * min;
+          }
+        }
+      }
+
+      // Linh thú đi lang thang
+      for (const beast of beasts) {
+        if (Math.random() < delta * 0.5) beast.dir = Math.random() * Math.PI * 2;
+        const p = beast.mesh.position;
+        p.x = THREE.MathUtils.clamp(p.x + Math.sin(beast.dir) * delta * 1.2, -40, 40);
+        p.z = THREE.MathUtils.clamp(p.z + Math.cos(beast.dir) * delta * 1.2, -45, 45);
+        p.y = 0.6 + Math.abs(Math.sin(clock.elapsedTime * 4 + beast.dir)) * 0.2;
+        beast.mesh.rotation.y = beast.dir;
+      }
+
+      // Giới hạn khu vực di chuyển
+      player.position.x = THREE.MathUtils.clamp(
+        player.position.x, -95, 95
+      );
+
+      player.position.z = THREE.MathUtils.clamp(
+        player.position.z, -95, 95
+      );
+
+      // Trọng lực và nhảy
+      if (!onGround) {
+        velocityY -= 20 * delta;
+        player.position.y += velocityY * delta;
+
+        if (player.position.y <= 0) {
+          player.position.y = 0;
+          velocityY = 0;
+          onGround = true;
+        }
+      }
+
+      // Camera theo nhân vật
+      const cameraTarget = new THREE.Vector3(
+        player.position.x,
+        player.position.y + 4,
+        player.position.z + 8
+      );
+
+      camera.position.lerp(cameraTarget, 0.08);
+
+      camera.lookAt(
+        player.position.x,
+        player.position.y + 1,
+        player.position.z
+      );
+
+      renderer.render(scene, camera);
+    }
+
+    loading.style.display = "none";
+    animate();
+
+    // Thay đổi kích thước màn hình
+    window.addEventListener("resize", () => {
+      camera.aspect =
+        container.clientWidth / container.clientHeight;
+
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(
+        container.clientWidth,
+        container.clientHeight
+      );
+    });
+
+  } catch (error) {
+    console.error(error);
+    loading.textContent =
+      "Không thể tải thế giới 3D. Hãy kiểm tra kết nối Internet.";
+  }
+}
+
+startGame();
+
+</script>
+</body>
+</html>
