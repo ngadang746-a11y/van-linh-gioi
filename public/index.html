@@ -1,9 +1,42 @@
-<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#101b25"><title>VẠN LINH GIỚI</title><link rel="stylesheet" href="style.css"><script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script></head>
-<body><div id="game"></div><header><div class="brand">✦ VẠN LINH GIỚI</div><div class="stats"><span>◈ <b id="herbs">0</b></span><span>◆ <b id="relics">0</b></span><span id="net">Đang chơi đơn</span></div></header>
-<div class="quest"><small>NHIỆM VỤ KHỞI ĐẦU</small><b>Khám phá Thanh Vân Sơn</b><span>Tìm một linh thú hoang gần bạn.</span></div>
-<div class="hint" id="hint">Chạm và kéo cần điều khiển để di chuyển</div>
-<div class="joystick" id="joy"><div class="stick" id="stick"></div></div>
-<div class="actions"><button id="capture">✧<small>THU PHỤC</small></button><button id="bag">▤<small>TÚI ĐỒ</small></button><button id="online">◎<small>ĐA NGƯỜI</small></button></div>
-<div class="panel hidden" id="panel"><button class="close" id="close">✕</button><h2>Túi hành trang</h2><p>Linh thảo: <b id="bagHerbs">0</b></p><p>Bảo vật: <b id="bagRelics">0</b></p><h3>Linh thú đã thu phục</h3><div id="beasts">Chưa có linh thú.</div></div>
-<div class="toast" id="toast"></div><script type="module" src="game.js"></script></body></html>
+html<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VẠN LINH GIỚI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="game">
+    <header class="top-bar">
+      <div class="logo">VẠN LINH GIỚI</div>
+      <div class="version">PHIÊN BẢN 0.1</div>
+    </header>
+
+    <div class="status">
+      <div>Nhân vật: <span>Lữ khách</span></div>
+      <div>Cảnh giới: <span>Phàm nhân</span></div>
+      <div>Trạng thái: <span id="status">Đang khám phá</span></div>
+    </div>
+
+    <div id="loading">Đang mở thế giới Vạn Linh Giới...</div>
+    <div id="scene"></div>
+
+    <div class="game-message">
+      Khám phá thế giới • Tìm kiếm linh thú • Bước vào con đường tu luyện
+    </div>
+
+    <div class="mobile-controls">
+      <div id="joystick">
+        <div id="stick"></div>
+      </div>
+      <div class="action-buttons">
+        <button id="jump">Nhảy</button>
+        <button id="interact">Tương tác</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
