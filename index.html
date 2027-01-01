@@ -207,7 +207,7 @@ html, body {
   <div id="game">
     <header class="top-bar">
       <div class="logo">VẠN LINH GIỚI</div>
-      <div class="version">PHIÊN BẢN 0.2</div>
+      <div class="version">PHIÊN BẢN 0.3</div>
     </header>
 
     <div class="status">
@@ -254,18 +254,18 @@ async function startGame() {
     );
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x9bc9e8);
+    scene.background = new THREE.Color(0xb7cbd0);
     scene.fog = new THREE.Fog(0x9bc9e8, 35, 110);
 
     const camera = new THREE.PerspectiveCamera(
-      65,
+      72,
       container.clientWidth / container.clientHeight,
       0.1,
       200
     );
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true
+      antialias: false
     });
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -277,8 +277,8 @@ async function startGame() {
     // Màu và ánh sáng
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.05;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    scene.fog = new THREE.Fog(0xcfe3ee, 40, 150);
+    renderer.setPixelRatio(1);
+    scene.fog = new THREE.Fog(0xb9ccc4, 30, 120);
     camera.far = 500;
     camera.updateProjectionMatrix();
 
@@ -340,13 +340,13 @@ async function startGame() {
     // Mặt đất và đường có vân
     function noiseTexture(base, shades, repeatX, repeatY) {
       const canvas = document.createElement("canvas");
-      canvas.width = canvas.height = 128;
+      canvas.width = canvas.height = 64;
       const g = canvas.getContext("2d");
       g.fillStyle = base;
-      g.fillRect(0, 0, 128, 128);
-      for (let i = 0; i < 1400; i++) {
+      g.fillRect(0, 0, 64, 64);
+      for (let i = 0; i < 350; i++) {
         g.fillStyle = shades[i % shades.length];
-        g.fillRect(Math.random() * 128, Math.random() * 128, 1 + Math.random() * 3, 1 + Math.random() * 3);
+        g.fillRect(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 3, 1 + Math.random() * 3);
       }
       const t = new THREE.CanvasTexture(canvas);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -362,7 +362,28 @@ async function startGame() {
       scene.add(mesh);
     }
     flat(340, 340, noiseTexture("#4f8a3c", ["#5c9a45", "#447a33", "#6aa84f"], 60, 60), 0);
-    flat(7, 200, noiseTexture("#a88c62", ["#bda278", "#927650", "#c9b189"], 2, 50), 0.02);
+    const dirt = new THREE.MeshStandardMaterial({ map: noiseTexture("#96805c", ["#a8926c", "#826d4e", "#b29d78"], 1, 1), roughness: 1, side: THREE.DoubleSide });
+    function ribbon(points, width, material, y) {
+      const curve = new THREE.CatmullRomCurve3(points.map(([x, z]) => new THREE.Vector3(x, y, z)));
+      const pos = [], uv = [], index = [];
+      for (let i = 0; i <= 80; i++) {
+        const c = curve.getPoint(i / 80), t = curve.getTangent(i / 80);
+        const w = width / 2 * (1 + Math.sin(i * 1.7) * 0.07);
+        pos.push(c.x - t.z * w, y, c.z + t.x * w, c.x + t.z * w, y, c.z - t.x * w);
+        uv.push(0, i / 4, 1, i / 4);
+        if (i < 80) { const k = i * 2; index.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(index);
+      g.computeVertexNormals();
+      const mesh = new THREE.Mesh(g, material);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+    }
+    ribbon([[1, 45], [-1, 22], [0, 7], [1.5, 0], [0.8, -6], [3, -8], [5.8, -8]], 3, dirt, 0.04);
+    ribbon([[1, 2], [-1.5, 0], [-4.5, -1]], 1.8, dirt, 0.035);
 
     // Cỏ và hoa (instancing để nhẹ máy)
     const dummy = new THREE.Object3D();
@@ -370,7 +391,7 @@ async function startGame() {
       const mesh = new THREE.InstancedMesh(geometry, material, count);
       for (let i = 0; i < count; i++) {
         const side = Math.random() < 0.5 ? -1 : 1;
-        dummy.position.set(side * (3.8 + Math.random() * 40), y, (Math.random() - 0.5) * 110);
+        dummy.position.set(side * (3.8 + Math.random() * 24), y, (Math.random() - 0.5) * 110);
         dummy.rotation.y = Math.random() * Math.PI;
         dummy.scale.setScalar(0.6 + Math.random() * 0.8);
         dummy.updateMatrix();
@@ -379,65 +400,147 @@ async function startGame() {
       mesh.receiveShadow = true;
       scene.add(mesh);
     }
-    scatter(new THREE.ConeGeometry(0.12, 0.5, 4), mat(0x6fb34a), 2200, 0.22);
-    for (const color of [0xffd1e8, 0xffe66d, 0xc9a7ff]) {
-      scatter(new THREE.IcosahedronGeometry(0.1, 0), mat(color, { emissive: color, emissiveIntensity: 0.25 }), 130, 0.28);
+    scatter(new THREE.ConeGeometry(0.12, 0.5, 4), mat(0x7d9c48), 900, 0.22);
+    for (const color of [0xf4f1e4, 0xf0d96a, 0xd98a5c]) {
+      scatter(new THREE.IcosahedronGeometry(0.1, 0), mat(color, { emissive: color, emissiveIntensity: 0.1 }), 60, 0.28);
     }
 
-    // Cây: thông và đào
+    // Cây: thông và bạch dương
     const obstacles = [];
-    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.3, 2, 7);
-    const trunkMat = mat(0x6b432a);
-    const pine = [1.5, 1.2, 0.85].map(r => new THREE.ConeGeometry(r, 1.7, 8));
-    const pineMats = [mat(0x1f6138), mat(0x2a7a45), mat(0x3b9256)];
-    const puff = new THREE.IcosahedronGeometry(1, 1);
-    const blossomMats = [mat(0xf59ac0), mat(0xffc1d9)];
-    function createTree(x, z, blossom) {
+    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.28, 2, 6);
+    const trunkMat = mat(0x6b4a32), birchMat = mat(0xd8d4c4);
+    const pine = [1.5, 1.15, 0.8].map(r => new THREE.ConeGeometry(r, 1.9, 7));
+    const pineMats = [mat(0x2c4f34), mat(0x385f3b), mat(0x486f42)];
+    const puff = new THREE.IcosahedronGeometry(1, 0);
+    const leafMats = [mat(0x8a9a3e), mat(0xa9a84a)];
+    function createTree(x, z, birch) {
       const tree = new THREE.Group();
-      part(tree, trunkGeo, trunkMat, 0, 1, 0);
-      if (blossom) {
-        [[0, 2.7, 0, 1.25], [0.8, 2.3, 0.3, 0.75], [-0.8, 2.4, -0.2, 0.8], [0.1, 3.4, 0, 0.75]].forEach(([px, py, pz, s], i) => {
-          part(tree, puff, blossomMats[i % 2], px, py, pz).scale.setScalar(s);
+      part(tree, trunkGeo, birch ? birchMat : trunkMat, 0, 1, 0);
+      if (birch) {
+        [[0, 2.8, 0, 1.1], [0.7, 2.3, 0.3, 0.7], [-0.7, 2.5, -0.2, 0.75], [0.1, 3.6, 0, 0.7]].forEach(([px, py, pz, k], i) => {
+          part(tree, puff, leafMats[i % 2], px, py, pz).scale.setScalar(k);
         });
       } else {
-        pine.forEach((g, i) => part(tree, g, pineMats[i], 0, 2.2 + i * 0.85, 0));
+        pine.forEach((g, i) => part(tree, g, pineMats[i], 0, 2.1 + i * 0.95, 0));
       }
       tree.position.set(x, 0, z);
-      tree.scale.setScalar(0.85 + Math.random() * 0.4);
+      tree.scale.setScalar(0.85 + Math.random() * 0.6);
       scene.add(tree);
       obstacles.push({ x, z, r: 0.38 });
     }
-    for (let i = 0; i < 100; i++) {
-      const x = (Math.random() - 0.5) * 90;
-      const z = (Math.random() - 0.5) * 100;
-      if (Math.abs(x) > 7) createTree(x, z, Math.random() < 0.22);
+    for (let i = 0; i < 110; i++) {
+      const x = (Math.random() - 0.5) * 56;
+      const z = -38 + Math.random() * 80;
+      const village = Math.abs(x) < 13 && z > -22 && z < 14;
+      const river = x > -22 && x < -13;
+      if (Math.abs(x) > 5 && !village && !river) createTree(x, z, Math.random() < 0.2);
     }
-    for (let z = -40; z <= 40; z += 16) { createTree(-6, z, true); createTree(6, z + 8, true); }
+    [[-12, 3], [12.5, -4], [-12, -17], [13, -19], [10, 6]].forEach(([x, z], i) => createTree(x, z, i % 2 === 1));
 
     // Đá
-    for (let i = 0; i < 35; i++) {
-      const x = (Math.random() - 0.5) * 80;
-      const z = (Math.random() - 0.5) * 90;
-      if (Math.abs(x) < 7) continue;
-      const radius = 0.4 + Math.random() * 0.8;
-      const rock = part(scene, new THREE.DodecahedronGeometry(radius), mat(0x87909a), x, radius * 0.5, z);
-      rock.rotation.set(Math.random(), Math.random(), Math.random());
-      obstacles.push({ x, z, r: radius * 0.8 });
+    const stoneGeo = new THREE.DodecahedronGeometry(1);
+    const stones = [mat(0x8d9088), mat(0x7b7f79), mat(0xa09f94)];
+    function stone(parent, x, y, z, sx, sy, sz) {
+      const m = part(parent, stoneGeo, stones[Math.floor(Math.random() * 3)], x, y, z);
+      m.scale.set(sx, sy, sz);
+      m.rotation.set(Math.random() * 0.4, Math.random() * 3, Math.random() * 0.4);
+      return m;
+    }
+    for (let i = 0; i < 30; i++) {
+      const x = (Math.random() - 0.5) * 50;
+      const z = -35 + Math.random() * 70;
+      if (Math.abs(x) < 10) continue;
+      const r = 0.3 + Math.random() * 0.8;
+      stone(scene, x, r * 0.4, z, r, r * 0.8, r);
+      obstacles.push({ x, z, r: r * 0.8 });
     }
 
-    // Cổng sơn môn
-    const gate = new THREE.Group();
-    const red = mat(0xb5332a), roof = mat(0x24564f), gold = mat(0xf2c75c, { metalness: 0.4, roughness: 0.4 });
-    for (const x of [-4.2, 4.2]) {
-      part(gate, new THREE.CylinderGeometry(0.32, 0.38, 5.6, 10), red, x, 2.8, 0);
-      obstacles.push({ x, z: -14, r: 0.4 });
+    // Vách đá bao quanh thung lũng
+    function cliff(x, z) {
+      const h = 5 + Math.random() * 6;
+      stone(scene, x, h * 0.35, z, 4 + Math.random() * 2, h * 0.7, 4 + Math.random() * 2);
+      part(scene, pine[0], pineMats[Math.floor(Math.random() * 3)], x, h * 0.95, z).scale.setScalar(1.4);
     }
-    part(gate, new THREE.BoxGeometry(9.6, 0.4, 0.5), red, 0, 4.4, 0);
-    part(gate, new THREE.BoxGeometry(10.8, 0.45, 1.5), roof, 0, 5.7, 0);
-    part(gate, new THREE.BoxGeometry(8, 0.35, 1.1), roof, 0, 6.15, 0);
-    part(gate, new THREE.BoxGeometry(2.8, 0.9, 0.2), gold, 0, 5.05, 0.25);
-    gate.position.z = -14;
-    scene.add(gate);
+    for (let z = -42; z <= 46; z += 6) { cliff(-32, z); cliff(32, z); }
+    for (let x = -28; x <= 28; x += 6) if (Math.abs(x + 17.5) > 5) cliff(x, -45);
+
+    // Thác và suối
+    const water = new THREE.MeshStandardMaterial({ color: 0x6fa3ad, roughness: 0.3, side: THREE.DoubleSide });
+    ribbon([[-17.5, -45], [-16, -28], [-19, -10], [-16, 8], [-19, 46]], 4.5, water, 0.06);
+    stone(scene, -17.5, 4, -49, 6, 9, 3);
+    part(scene, new THREE.BoxGeometry(3.2, 10, 0.4), mat(0xd9eef0, { emissive: 0x668888 }), -17.5, 5, -45.5);
+    for (let z = -40; z < 44; z += 4) {
+      stone(scene, -14 + Math.sin(z) * 0.8, 0.2, z, 0.6, 0.45, 0.7);
+      stone(scene, -21 + Math.cos(z) * 0.8, 0.2, z + 2, 0.7, 0.5, 0.6);
+    }
+
+    // Gạch đá, gỗ, nhà
+    const plaster = mat(0xbdb49c), timber = mat(0x5f432c), tile = mat(0x6e5646), dark = mat(0x2a211b);
+    const box = new THREE.BoxGeometry(1, 1, 1);
+    function block(parent, material, w, h, d, x, y, z) {
+      const m = part(parent, box, material, x, y, z);
+      m.scale.set(w, h, d);
+      m.receiveShadow = true;
+      return m;
+    }
+    function solid(x1, z1, x2, z2) {
+      const n = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 0.6);
+      for (let i = 0; i <= n; i++) obstacles.push({ x: x1 + (x2 - x1) * i / n, z: z1 + (z2 - z1) * i / n, r: 0.4 });
+    }
+
+    // Nhà gỗ còn nguyên
+    const home = new THREE.Group();
+    block(home, plaster, 5, 2.8, 3.8, 0, 1.4, 0);
+    block(home, mat(0x8d877a), 5.15, 0.6, 3.95, 0, 0.3, 0);
+    const gableShape = new THREE.Shape([new THREE.Vector2(-1.9, 0), new THREE.Vector2(1.9, 0), new THREE.Vector2(0, 1.75)]);
+    const gable = new THREE.ShapeGeometry(gableShape);
+    for (const k of [-1, 1]) part(home, gable, plaster, k * 2.5, 2.8, 0).rotation.y = k * Math.PI / 2;
+    for (const k of [-1, 1]) block(home, tile, 5.6, 0.18, 2.95, 0, 3.6, k * 1.08).rotation.x = k * 0.745;
+    block(home, mat(0x8d877a), 0.6, 1.8, 0.6, 1.5, 4.5, 0);
+    block(home, timber, 0.9, 1.7, 0.1, -1.1, 0.85, 1.93);
+    block(home, dark, 0.8, 0.8, 0.1, 1.1, 1.6, 1.93);
+    block(home, timber, 0.08, 0.8, 0.14, 1.1, 1.6, 1.95);
+    block(home, timber, 1, 0.1, 0.25, 1.1, 1.15, 1.98);
+    block(home, tile, 1.9, 0.14, 1.3, -1.1, 2.25, 2.45).rotation.x = 0.35;
+    for (const k of [-1.9, -0.3]) block(home, timber, 0.14, 2, 0.14, k, 1, 2.95);
+    for (let i = 0; i < 12; i++) part(home, new THREE.CylinderGeometry(0.14, 0.14, 0.8, 6), timber, 0.5 + (i % 5) * 0.3 + (i > 4 ? 0.15 : 0), 0.15 + Math.floor(i / 5) * 0.26, 2.35).rotation.x = Math.PI / 2;
+    home.position.set(6.5, 0, -10);
+    home.rotation.y = -0.4;
+    scene.add(home);
+    for (const z of [-11.7, -10, -8.3]) solid(4.8, z + (z + 10) * 0, 8.4, z);
+
+    // Nhà đổ nát
+    const ruin = new THREE.Group();
+    block(ruin, plaster, 4.4, 2.2, 0.35, 0, 1.1, -1.8);
+    block(ruin, plaster, 0.35, 2.3, 3.6, -2.2, 1.15, 0);
+    block(ruin, plaster, 1.3, 1.6, 0.35, -1.55, 0.8, 1.8);
+    block(ruin, plaster, 0.9, 0.8, 0.35, 1.75, 0.4, 1.8);
+    block(ruin, plaster, 0.35, 1.1, 1.6, 2.2, 0.55, -1);
+    block(ruin, dark, 0.1, 0.8, 0.8, -2.4, 1.3, 0.4);
+    for (const k of [-0.5, 0.5]) block(ruin, timber, 0.16, 2, 0.16, -2.2, 2.9, k * 1.8).rotation.x = -k * 2.1;
+    for (let i = 0; i < 5; i++) block(ruin, timber, 0.14, 0.14, 3.2, -1.6 + i * 0.75, 2.5 + Math.sin(i) * 0.2, -0.9).rotation.x = 0.55;
+    block(ruin, tile, 1.8, 0.15, 1.7, 1.2, 2.75, -1.3).rotation.x = 0.55;
+    block(ruin, mat(0x8d877a), 0.55, 1.6, 0.55, 1.9, 2.9, -1.8);
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2, r = 1 + Math.random() * 2.6;
+      if (i % 4 === 0) block(ruin, timber, 0.15, 0.12, 1 + Math.random(), Math.cos(a) * r, 0.15, Math.sin(a) * r).rotation.y = a * 2;
+      else block(ruin, stones[i % 3], 0.35, 0.22, 0.28, Math.cos(a) * r, 0.11, Math.sin(a) * r).rotation.y = a;
+    }
+    ruin.position.set(-5.5, 0, -3);
+    ruin.rotation.y = 0.25;
+    scene.add(ruin);
+    for (const [x1, z1, x2, z2] of [[-7.2, -4.2, -3, -5.3], [-7.6, -4, -6.8, -0.8], [-7, -0.9, -5.8, -1.2]]) solid(x1, z1, x2, z2);
+
+    // Tường đá cong và hàng rào
+    const wall = new THREE.CatmullRomCurve3([[3.4, -13], [2.9, -9], [3.4, -5.5], [6, -4.5], [10.5, -5]].map(([x, z]) => new THREE.Vector3(x, 0, z)));
+    for (let i = 0; i <= 30; i++) {
+      const c = wall.getPoint(i / 30), t = wall.getTangent(i / 30);
+      if (c.z > -9.5 && c.z < -6.8 && c.x < 5) continue;
+      for (let row = 0; row < 2; row++) block(scene, stones[(i + row) % 3], 0.62, 0.3, 0.45, c.x, 0.16 + row * 0.31, c.z).rotation.y = Math.atan2(-t.z, t.x);
+      if (i % 3 === 0) block(scene, timber, 0.14, 0.7, 0.14, c.x, 0.95, c.z);
+      if (i % 3 === 1) block(scene, timber, 1.4, 0.09, 0.07, c.x, 1.12, c.z).rotation.y = Math.atan2(-t.z, t.x);
+      obstacles.push({ x: c.x, z: c.z, r: 0.35 });
+    }
 
     // Linh khí bay lơ lửng
     const motes = new Float32Array(250 * 3);
@@ -446,7 +549,7 @@ async function startGame() {
     }
     const moteGeo = new THREE.BufferGeometry();
     moteGeo.setAttribute("position", new THREE.BufferAttribute(motes, 3));
-    const spirit = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xbafff0, size: 0.11, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const spirit = new THREE.Points(moteGeo, new THREE.PointsMaterial({ color: 0xbafff0, size: 0.06, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
     scene.add(spirit);
 
     // Linh thú và túi đồ (lưu trên máy người chơi)
@@ -514,40 +617,45 @@ async function startGame() {
       bagPanel.hidden = !bagPanel.hidden;
     });
 
-    // Nhân vật: đệ tử tu tiên
+    // Nhân vật: lữ khách tóc vàng mặc giáp
     const player = new THREE.Group();
-    const robe = mat(0x2f6fc4), trim = mat(0xe9f2ff), skin = mat(0xf2c7a0, { flatShading: false }), hair = mat(0x17151c);
-    part(player, new THREE.CylinderGeometry(0.28, 0.52, 0.85, 10), robe, 0, 0.92, 0);
-    part(player, new THREE.CylinderGeometry(0.31, 0.27, 0.45, 10), robe, 0, 1.52, 0);
-    part(player, new THREE.CylinderGeometry(0.33, 0.33, 0.13, 10), gold, 0, 1.31, 0);
-    part(player, new THREE.BoxGeometry(0.12, 0.75, 0.05), trim, 0, 0.9, 0.43).rotation.x = -0.27;
-    part(player, ball, skin, 0, 2.02, 0).scale.setScalar(0.31);
-    part(player, ball, hair, 0, 2.11, -0.07).scale.set(0.35, 0.31, 0.34);
-    part(player, ball, hair, 0, 2.45, -0.08).scale.setScalar(0.15);
-    part(player, new THREE.BoxGeometry(0.4, 0.06, 0.06), gold, 0, 2.45, -0.08);
-    part(player, new THREE.BoxGeometry(0.5, 0.7, 0.12), hair, 0, 1.82, -0.3);
-    for (const s of [-1, 1]) part(player, ball, black, s * 0.11, 2.03, 0.29).scale.setScalar(0.04);
-    function limb(x, y, material, length, radius, tip) {
+    const leather = mat(0x5a3324), sleeve = mat(0x4a4234), pants = mat(0x2e2824), skin = mat(0xe8b794, { flatShading: false });
+    const steel = mat(0xaeb3b8, { metalness: 0.55, roughness: 0.4 }), hair = mat(0xd9ac58), strap = mat(0x7a4a2e);
+    part(player, new THREE.CylinderGeometry(0.34, 0.46, 0.62, 8, 1, true), mat(0x4e2c20, { side: THREE.DoubleSide }), 0, 0.82, 0);
+    part(player, new THREE.CylinderGeometry(0.36, 0.3, 0.62, 8), leather, 0, 1.4, 0);
+    block(player, steel, 0.6, 0.36, 0.52, 0, 1.55, 0);
+    for (const k of [-1, 1]) {
+      for (const f of [-1, 1]) block(player, strap, 0.09, 0.68, 0.04, 0, 1.5, f * 0.33).rotation.z = k * 0.75;
+      block(player, steel, 0.3, 0.13, 0.4, k * 0.43, 1.74, 0).rotation.z = -k * 0.35;
+      block(player, steel, 0.24, 0.1, 0.36, k * 0.5, 1.63, 0).rotation.z = -k * 0.5;
+    }
+    part(player, new THREE.CylinderGeometry(0.34, 0.34, 0.13, 8), strap, 0, 1.12, 0);
+    block(player, steel, 0.13, 0.11, 0.05, 0, 1.12, 0.35);
+    block(player, strap, 0.19, 0.25, 0.14, -0.38, 0.98, 0.16);
+    block(player, dark, 0.1, 0.55, 0.1, 0.42, 0.9, 0.08).rotation.z = 0.25;
+    block(player, steel, 0.06, 0.2, 0.06, 0.34, 1.23, 0.08).rotation.z = 0.25;
+    part(player, new THREE.TorusGeometry(0.22, 0.11, 6, 10), leather, 0, 1.76, 0).rotation.x = Math.PI / 2;
+    block(player, mat(0x6e3f2a), 0.6, 1.15, 0.06, 0, 1.15, -0.42).rotation.x = 0.1;
+    part(player, ball, skin, 0, 2.04, 0).scale.set(0.24, 0.28, 0.25);
+    part(player, ball, hair, 0, 2.18, -0.04).scale.set(0.28, 0.19, 0.28);
+    part(player, ball, hair, 0, 2.06, -0.1).scale.set(0.26, 0.22, 0.2);
+    block(player, hair, 0.3, 0.09, 0.16, 0.04, 2.3, 0.12).rotation.z = -0.2;
+    for (const k of [-1, 1]) part(player, ball, black, k * 0.09, 2.06, 0.235).scale.setScalar(0.03);
+    function limb(x, y, material, length, radius, tip, guard) {
       const pivot = new THREE.Group();
       pivot.position.set(x, y, 0);
-      part(pivot, new THREE.CylinderGeometry(radius * 0.8, radius, length, 8), material, 0, -length / 2, 0);
-      part(pivot, ball, tip, 0, -length, 0).scale.setScalar(radius * 0.9);
+      part(pivot, new THREE.CylinderGeometry(radius, radius * 0.8, length, 7), material, 0, -length / 2, 0);
+      part(pivot, new THREE.CylinderGeometry(radius * 1.1, radius * 0.95, length * 0.42, 7), guard, 0, -length * 0.73, 0);
+      part(pivot, ball, tip, 0, -length, 0).scale.setScalar(radius * 0.85);
       player.add(pivot);
       return pivot;
     }
-    const arms = [-1, 1].map(s => {
-      const arm = limb(s * 0.4, 1.68, robe, 0.68, 0.15, skin);
-      arm.rotation.z = s * 0.18;
+    const arms = [-1, 1].map(k => {
+      const arm = limb(k * 0.45, 1.65, sleeve, 0.72, 0.13, skin, steel);
+      arm.rotation.z = k * 0.14;
       return arm;
     });
-    const legs = [-1, 1].map(s => limb(s * 0.17, 0.72, trim, 0.64, 0.12, hair));
-    const sword = new THREE.Group();
-    part(sword, new THREE.BoxGeometry(0.11, 1.3, 0.04), mat(0xbfefff, { emissive: 0x4fd8ff, emissiveIntensity: 0.6 }), 0, 0, 0);
-    part(sword, new THREE.BoxGeometry(0.36, 0.08, 0.09), gold, 0, 0.66, 0);
-    part(sword, new THREE.BoxGeometry(0.08, 0.34, 0.07), red, 0, 0.86, 0);
-    sword.position.set(0, 1.35, -0.46);
-    sword.rotation.z = 0.65;
-    player.add(sword);
+    const legs = [-1, 1].map(k => limb(k * 0.17, 0.9, pants, 0.84, 0.14, dark, leather));
     player.position.set(0, 0, 5);
     player.rotation.y = Math.PI;
     scene.add(player);
@@ -733,11 +841,11 @@ async function startGame() {
 
       // Giới hạn khu vực di chuyển
       player.position.x = THREE.MathUtils.clamp(
-        player.position.x, -95, 95
+        player.position.x, -27, 27
       );
 
       player.position.z = THREE.MathUtils.clamp(
-        player.position.z, -95, 95
+        player.position.z, -38, 44
       );
 
       // Trọng lực và nhảy
@@ -755,8 +863,8 @@ async function startGame() {
       // Camera theo nhân vật
       const cameraTarget = new THREE.Vector3(
         player.position.x,
-        player.position.y + 4.2,
-        player.position.z + 7.5
+        player.position.y + 6.2,
+        player.position.z + 10.5
       );
 
       camera.position.lerp(cameraTarget, 0.08);
