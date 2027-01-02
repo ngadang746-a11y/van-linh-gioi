@@ -16,8 +16,7 @@ import { overlap } from "./Physics.js";
 export class Game {
   constructor(container) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
-    this.renderer.shadowMap.enabled = true;
+        this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
@@ -33,6 +32,7 @@ export class Game {
     addEventListener("resize", resize);
     resize();
     this.data = load();
+    this.setQuality();
     this.running = false;
     this.audio = new Sound(() => this.data);
     this.player = new Player();
@@ -44,12 +44,18 @@ export class Game {
     this.menu.splash();
   }
 
+  // Cao: nét tối đa. Thấp: dành cho máy yếu.
+  setQuality() {
+    this.renderer.setPixelRatio(this.data.quality === "low" ? 1 : Math.min(devicePixelRatio, 2));
+    this.renderer.setSize(innerWidth, innerHeight, false);
+  }
+
   build() {
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xdceeff, 0x536047, 1.7));
+    this.scene.add(new THREE.HemisphereLight(0xdceeff, 0x6a6458, 1.4));
     const sun = this.sun = new THREE.DirectionalLight(0xfff0d6, 2.2);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.setScalar(this.data.quality === "low" ? 1024 : 2048);
     Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
@@ -112,7 +118,7 @@ export class Game {
     const i = this.current();
     this.echoes.clear();
     // phòng đã giải cũng dựng lại được để chơi lại và thử tổ hợp
-    for (const t of this.world.segments[i]) { t.mesh.material.color.set(t.color); t.reset(); }
+    for (const t of this.world.segments[i]) { t.mesh.material.color.set(t.tint ?? t.color); t.reset(); }
     this.respawn(i);
     this.toast("Đã đặt lại câu đố.");
   }

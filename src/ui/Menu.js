@@ -52,10 +52,11 @@ export class Menu {
       page_("Thành tựu", list.map(([n, s, ok]) => item(`${ok ? "🏆" : "🔒"} ${n}`, s)).join(""));
     }
     if (page === "settings") {
-      page_("Cài đặt", `<p>Tên nhân vật</p><input id="nameBox" maxlength="20" value="${esc(d.name)}">` + this.button("Lưu tên", "rename") + this.button(`Âm thanh: ${d.sound ? "Bật" : "Tắt"}`, "sound") + this.button(`Độ nhạy nhìn: ${d.sense}x`, "sense") + this.button("Xóa tiến trình", "ask"));
+      page_("Cài đặt", `<p>Tên nhân vật</p><input id="nameBox" maxlength="20" value="${esc(d.name)}">` + this.button("Lưu tên", "rename") + this.button(`Âm thanh: ${d.sound ? "Bật" : "Tắt"}`, "sound") + this.button(`Độ nhạy nhìn: ${d.sense}x`, "sense") + this.button(`Đồ họa: ${d.quality === "low" ? "Mượt (máy yếu)" : "Nét cao"}`, "quality") + this.button("Xóa tiến trình", "ask"));
     }
     if (page === "rename") { d.name = document.getElementById("nameBox").value.trim() || "Lữ khách"; g.save(); this.main(); }
     if (page === "sound") { d.sound = !d.sound; g.save(); this.go("settings"); }
+    if (page === "quality") { d.quality = d.quality === "low" ? "high" : "low"; g.save(); g.setQuality(); this.go("settings"); }
     if (page === "sense") { d.sense = d.sense >= 2 ? 0.5 : d.sense + 0.5; g.save(); this.go("settings"); }
     if (page === "ask") page_("Xóa toàn bộ tiến trình?", this.button("Xóa hẳn", "wipe"));
     if (page === "wipe") { g.restart(fresh()); this.main(); }
