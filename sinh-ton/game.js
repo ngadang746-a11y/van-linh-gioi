@@ -1,19 +1,26 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { buildRoom, ROOM } from "./room.js";
+import { createProfile } from "./profile.js";
 
 const FLOORS = 15, HALF = 2, END = -27, HEIGHT = 3, STAIR = 6, RADIUS = 0.3, EYE = 1.6;
 const DOOR_Z = [-3, -8, -13, -18, -23];
 const $ = id => document.getElementById(id);
 
 // ---------- lưu tiến trình ----------
-let floor = 1;
-try { floor = Math.min(FLOORS, Math.max(1, Number(localStorage.getItem("sinh-ton-floor")) || 1)); } catch {}
-const saveFloor = () => { try { localStorage.setItem("sinh-ton-floor", floor); } catch {} };
+const HOME = 2; // tầng có phòng 202 của nhân vật
+let floor = HOME;
+try { floor = Math.min(FLOORS, Math.max(1, Number(localStorage.getItem("sinh-ton-tang")) || HOME)); } catch {}
+const saveFloor = () => { try { localStorage.setItem("sinh-ton-tang", floor); } catch {} };
+const profile = createProfile();
 
 // ---------- cảnh ----------
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false; // phòng đứng yên, chỉ vẽ bóng khi cần
 $("scene").append(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x030303);
@@ -130,6 +137,9 @@ function wall(x, z, w, d, h = HEIGHT, y = 0) {
 const length = -END;
 block(materials.floor, 0, -0.1, END / 2, HALF * 2, 0.2, length);
 block(materials.ceiling, 0, HEIGHT + 0.1, END / 2, HALF * 2, 0.2, length);
+// phần phòng trống nằm đúng chỗ phòng 202, ẩn đi ở tầng 2
+const plainSlot = new THREE.Group();
+building.add(plainSlot);
 for (const side of [-1, 1]) {
   // tường hành lang, chừa ô cửa rộng 1,2 m
   let from = 0;
@@ -146,13 +156,17 @@ for (const side of [-1, 1]) {
   // phòng trống
   block(materials.floor, side * 4.3, -0.1, -13, 4.2, 0.2, 25);
   block(materials.ceiling, side * 4.3, HEIGHT + 0.1, -13, 4.2, 0.2, 25);
-  wall(side * 6.5, -13, 0.2, 25.2);
+  if (side < 0) {
+    block(materials.wall, -6.5, HEIGHT / 2, -2.95, 0.2, HEIGHT, 5.1, { solid: true, parent: plainSlot });
+    wall(-6.5, -15.55, 0.2, 20.1);
+  } else wall(6.5, -13, 0.2, 25.2);
   for (let i = 0; i <= 5; i++) wall(side * 4.3, -0.5 - i * 5, 4.2, 0.16);
   for (const z of DOOR_Z) {
     // cửa sổ nhìn ra đêm
-    block(materials.night, side * 6.38, 1.7, z, 0.04, 1.1, 1.4);
-    for (const dz of [-0.7, -0.23, 0.23, 0.7]) block(materials.iron, side * 6.34, 1.7, z + dz, 0.04, 1.15, 0.04);
-    for (const y of [1.14, 2.26]) block(materials.iron, side * 6.34, y, z, 0.04, 0.05, 1.44);
+    const parent = side < 0 && z === ROOM.z ? plainSlot : building;
+    block(materials.night, side * 6.38, 1.7, z, 0.04, 1.1, 1.4, { parent });
+    for (const dz of [-0.7, -0.23, 0.23, 0.7]) block(materials.iron, side * 6.34, 1.7, z + dz, 0.04, 1.15, 0.04, { parent });
+    for (const y of [1.14, 2.26]) block(materials.iron, side * 6.34, y, z, 0.04, 0.05, 1.44, { parent });
   }
   // cửa sổ song sắt và hộp điện trên hành lang
   for (const z of [-5.5, -15.5]) {
@@ -266,6 +280,10 @@ const floorSigns = [END + 0.02, -0.02].map((z, i) => {
   return sign;
 });
 
+const room = buildRoom(scene, renderer);
+const homeDoor = () => floor === HOME ? doors[0] : null;
+const inRoom = () => floor === HOME && player.x < -ROOM.inner && Math.abs(player.z - ROOM.z) < 2.5;
+
 // ---------- đèn huỳnh quang nhấp nháy ----------
 const lamps = [-3, -9, -15, -21, -29.5].map((z, i) => {
   const material = new THREE.MeshBasicMaterial({ color: 0xffffff });
@@ -297,7 +315,9 @@ function setFloor(n) {
   floor = n;
   saveFloor();
   for (const d of doors) {
-    d.number = n * 100 + d.index + 1;
+    // ở tầng 2, phòng đầu hành lang mang số 202
+    const order = n === HOME && d.index < 2 ? 1 - d.index : d.index;
+    d.number = n * 100 + order + 1;
     d.sign.userData.write(String(d.number));
     d.open = false;
     d.swing = 0;
@@ -308,6 +328,8 @@ function setFloor(n) {
   floorSigns[1].userData.write(n === 1 ? "LỐI RA BỊ KHÓA" : `XUỐNG TẦNG ${n - 1}`);
   downStairs.visible = n > 1;
   entrance.visible = n === 1;
+  plainSlot.visible = n !== HOME;
+  room.show(n === HOME);
   $("where").textContent = `Tầng ${n}/${FLOORS}`;
 }
 
@@ -316,7 +338,7 @@ const player = { x: 0, z: -1.2, y: 0, yaw: 0, pitch: 0, stride: 0 };
 const ground = z => z < END ? Math.min(1, (END - z) / STAIR) * HEIGHT : z > 0 ? -Math.min(1, z / STAIR) * HEIGHT : 0;
 
 function blockers() {
-  const list = solids.slice();
+  const list = floor === HOME ? solids.concat(room.solids) : solids.slice();
   // cánh cửa đóng chắn ô cửa; cửa mở thì nằm dọc theo tường phòng
   for (const d of doors) {
     const x = d.side * (HALF + 0.08);
@@ -369,6 +391,7 @@ function nearestDoor() {
 }
 function toggleDoor(d) {
   if (!d) return;
+  if (d === homeDoor()) return inRoom() ? leaveRoom() : enterRoom();
   // không đóng cửa khi đang đứng giữa ô cửa
   if (d.open && Math.abs(player.z - d.z) < 0.95 && Math.abs(player.x - d.side * (HALF + 0.1)) < 0.55) return toast("Bạn đang đứng ở cửa.");
   // mở cửa vào trong phòng: đẩy người ra khỏi đường quét của cánh cửa
@@ -379,6 +402,25 @@ function toggleDoor(d) {
   toast(d.open ? `Đã mở phòng ${d.number}. Căn phòng trống.` : `Đã đóng phòng ${d.number}.`);
 }
 
+// đứng trong phòng 202, cạnh giường, nhìn ra cửa sổ
+const ROOM_SPOT = { x: -3.35, z: -3.35, y: 0, yaw: Math.PI / 2 + 0.16, pitch: -0.06 };
+const HALL_SPOT = { x: -1.1, z: -2.6, y: 0, yaw: -0.12, pitch: 0 };
+function through(spot, message) {
+  if (busy) return;
+  busy = true;
+  release();
+  tone(180, 70, 0.6, 0.12);
+  $("fade").classList.add("on");
+  setTimeout(() => {
+    Object.assign(player, spot);
+    $("fade").classList.remove("on");
+    busy = false;
+    toast(message);
+  }, 380);
+}
+const enterRoom = () => through(ROOM_SPOT, "Phòng 202 của bạn.");
+const leaveRoom = () => through(HALL_SPOT, "Hành lang tầng 2. Cầu thang ở cuối hành lang.");
+
 function travel(next, z, yaw) {
   busy = true;
   $("fade").classList.add("on");
@@ -387,7 +429,8 @@ function travel(next, z, yaw) {
     Object.assign(player, { x: 0, z, y: 0, yaw, pitch: 0 });
     $("fade").classList.remove("on");
     busy = false;
-    toast(`Tầng ${next}`);
+    const up = profile.reach(next);
+    toast(up ? `Tầng ${next}. Lên cấp ${up}!` : `Tầng ${next}`);
   }, 380);
 }
 function checkStairs() {
@@ -396,10 +439,13 @@ function checkStairs() {
     else win();
   } else if (floor > 1 && player.z > STAIR - 0.6) travel(floor - 1, END + 1.2, Math.PI);
 }
+function restart() {
+  setFloor(HOME);
+  Object.assign(player, ROOM_SPOT);
+}
 function win() {
   running = false;
-  setFloor(1);
-  Object.assign(player, { x: 0, z: -1.2, y: 0, yaw: 0, pitch: 0 });
+  restart();
   $("intro").textContent = "Bạn đã lên tới sân thượng và sống sót!";
   showTitle("Chơi lại");
 }
@@ -448,12 +494,13 @@ canvas.addEventListener("pointercancel", () => { look = null; });
 
 const press = (id, fn) => $(id).addEventListener("pointerdown", e => { e.preventDefault(); fn(); });
 press("doorBtn", () => toggleDoor(nearestDoor()));
+$("goBtn").addEventListener("click", () => leaveRoom());
 const toggleTorch = () => { torch.intensity = torch.intensity ? 0 : 40; $("lightBtn").classList.toggle("on", !!torch.intensity); tone(900, 700, 0.04, 0.05, "square"); };
 press("lightBtn", toggleTorch);
 press("runBtn", () => { run = !run; $("runBtn").classList.toggle("on", run); });
 addEventListener("keydown", e => {
   keys[e.code] = true;
-  if (!running) return;
+  if (!running || profile.open) return;
   if (e.code === "KeyE") toggleDoor(nearestDoor());
   if (e.code === "KeyF") toggleTorch();
 });
@@ -463,8 +510,9 @@ addEventListener("blur", () => { for (const k in keys) keys[k] = false; release(
 function showTitle(label) {
   $("hud").hidden = true;
   $("title").hidden = false;
-  $("playBtn").textContent = label ?? (floor > 1 ? `Chơi tiếp (tầng ${floor})` : "BẮT ĐẦU");
-  $("newBtn").hidden = floor === 1;
+  $("playBtn").textContent = label ?? (floor === HOME ? "BẮT ĐẦU" : `Chơi tiếp (tầng ${floor})`);
+  $("newBtn").hidden = floor === HOME;
+  $("title").classList.toggle("room", floor === HOME);
 }
 async function start() {
   if (matchMedia("(pointer:coarse)").matches) {
@@ -477,11 +525,10 @@ $("playBtn").addEventListener("click", () => {
   $("hud").hidden = false;
   running = true;
   tone(60, 55, 1.5, 0.05);
-  toast("Đi tới cửa rồi bấm Mở cửa. Cầu thang ở cuối hành lang.", 6);
+  toast(inRoom() ? "Muốn ra hành lang: quay lại cửa phòng rồi bấm TIẾP TỤC." : "Đi tới cửa rồi bấm Mở cửa. Cầu thang ở cuối hành lang.", 7);
 });
 $("newBtn").addEventListener("click", () => {
-  setFloor(1);
-  Object.assign(player, { x: 0, z: -1.2, y: 0, yaw: 0, pitch: 0 });
+  restart();
   showTitle();
 });
 $("menuBtn").addEventListener("click", () => { running = false; release(); showTitle(); });
@@ -505,8 +552,11 @@ function step(dt) {
     d.hinge.rotation.y = d.side * d.swing * Math.PI / 2;
   }
   const near = nearestDoor();
-  $("doorBtn").hidden = !near;
-  if (near) $("doorBtn").textContent = `${near.open ? "Đóng" : "Mở"} cửa ${near.number}`;
+  // trong phòng 202 phải đi ra sát cửa mới hiện nút vàng
+  const exit = inRoom() && player.x > -3 && Math.abs(player.z - ROOM.z) < 0.9;
+  $("goBtn").hidden = !exit;
+  $("doorBtn").hidden = !near || inRoom();
+  if (near) $("doorBtn").textContent = near === homeDoor() ? "Vào phòng 202" : `${near.open ? "Đóng" : "Mở"} cửa ${near.number}`;
   if ((toastTime -= dt) <= 0) $("toast").textContent = "";
 }
 let last = performance.now(), time = 0;
@@ -516,13 +566,14 @@ function loop(now) {
   last = now;
   time += dt;
   const portrait = matchMedia("(orientation:portrait) and (pointer:coarse)").matches;
-  if (running && !portrait) step(dt);
+  if (running && !portrait && !profile.open) step(dt);
   flicker(dt, time);
   camera.position.set(player.x, player.y + EYE + Math.abs(Math.sin(player.stride)) * 0.03, player.z);
   camera.rotation.set(player.pitch, player.yaw, 0);
   renderer.render(scene, camera);
 }
 setFloor(floor);
+if (floor === HOME) Object.assign(player, ROOM_SPOT);
 showTitle();
 $("playBtn").disabled = false;
 requestAnimationFrame(loop);

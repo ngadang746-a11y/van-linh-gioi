@@ -9,6 +9,11 @@
 <body>
 <div id="scene"></div>
 <div id="hud" hidden>
+  <button id="profile">
+    <img src="mat.webp" alt="">
+    <span><b id="pName"></b><small id="pId"></small></span>
+    <i>Cấp <em id="pLevel"></em></i>
+  </button>
   <div id="where"></div>
   <div id="top"><button id="menuBtn">☰ Menu</button></div>
   <div id="cross">•</div>
@@ -18,13 +23,27 @@
     <button id="doorBtn" hidden>Mở cửa</button>
     <button id="lightBtn">🔦 Đèn pin</button>
     <button id="runBtn">Chạy</button>
+    <button id="goBtn" hidden>TIẾP TỤC ▶</button>
+  </div>
+</div>
+<div id="sheet" hidden>
+  <div id="file">
+    <img src="nhan-vat.webp" alt="Nhân vật">
+    <div>
+      <h2>HỒ SƠ NHÂN VẬT</h2>
+      <label>Tên <input id="sName" maxlength="16" autocomplete="off"></label>
+      <p>ID: <b id="sId"></b></p>
+      <p>Cấp độ: <b id="sLevel"></b></p>
+      <p>Chàng trai tóc vàng, mặc giáp bạc trên áo da nâu, quàng khăn đỏ sẫm, đeo găng và đi ủng chiến. Anh tỉnh dậy trong phòng 202 khi cả thành phố đã đổ nát, và phải sống sót để tìm đường lên sân thượng.</p>
+      <button id="closeSheet">Đóng</button>
+    </div>
   </div>
 </div>
 <div id="fade"></div>
 <div id="title">
   <div id="card">
     <h1>SINH TỒN</h1>
-    <p id="intro">Chung cư 15 tầng. Mỗi tầng 10 phòng. Tìm đường lên sân thượng.</p>
+    <p id="intro">Bạn tỉnh dậy ở phòng 202. Thành phố đã đổ nát. Tìm đường lên sân thượng tầng 15.</p>
     <button id="playBtn" disabled>Đang tải…</button>
     <button id="newBtn" hidden>Chơi lại từ tầng 1</button>
   </div>
