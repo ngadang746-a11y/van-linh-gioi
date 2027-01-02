@@ -10,6 +10,7 @@ import { HUD } from "../ui/HUD.js";
 import { Menu } from "../ui/Menu.js";
 import { createControls } from "./Controls.js";
 import { Sound } from "./Audio.js";
+import { applyUI, setupLayoutEditor } from "../ui/Settings.js";
 import { load, save } from "./SaveSystem.js";
 import { overlap } from "./Physics.js";
 
@@ -40,14 +41,24 @@ export class Game {
     this.menu = new Menu(this);
     this.input = createControls(this);
     this.hands = new Hands();
+    this.editing = false;
+    setupLayoutEditor(this);
+    applyUI(this.data);
+    document.getElementById("gearBtn").addEventListener("click", () => this.openSettings());
     this.build();
     this.menu.splash();
   }
 
-  // Cao: nét tối đa. Thấp: dành cho máy yếu.
+  // Mượt: máy yếu. Cân bằng. Nét cao: nét tối đa.
   setQuality() {
-    this.renderer.setPixelRatio(this.data.quality === "low" ? 1 : Math.min(devicePixelRatio, 2));
+    const q = this.data.quality;
+    this.renderer.setPixelRatio(q === "low" ? 1 : Math.min(devicePixelRatio, q === "mid" ? 1.25 : 2));
     this.renderer.setSize(innerWidth, innerHeight, false);
+    if (!this.sun) return;
+    this.sun.castShadow = q !== "low";
+    this.sun.shadow.mapSize.setScalar(q === "high" ? 2048 : 1024);
+    this.sun.shadow.map?.dispose();
+    this.sun.shadow.map = null;
   }
 
   build() {
@@ -55,11 +66,11 @@ export class Game {
     this.scene.add(new THREE.HemisphereLight(0xdceeff, 0x6a6458, 1.4));
     const sun = this.sun = new THREE.DirectionalLight(0xfff0d6, 2.2);
     sun.castShadow = true;
-    sun.shadow.mapSize.setScalar(this.data.quality === "low" ? 1024 : 2048);
-    Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 });
+        Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 });
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.03;
     this.scene.add(sun, sun.target);
+    this.setQuality();
     this.world = new WorldManager(this.scene);
     this.echoes = new EchoSystem(this.scene);
     this.laws = new LawManager(this);
@@ -70,7 +81,7 @@ export class Game {
     for (const s of this.world.shards) s.mesh.visible = !this.data.laws.includes(s.law);
     this.travel(this.data.zone);
   }
-  restart(data) { this.data = data; this.save(); this.build(); }
+  restart(data) { this.data = data; this.save(); this.build(); applyUI(this.data); this.audio.refresh(); }
   save() { save(this.data); }
   toast(text, time) { this.hud.toast(text, time); }
 
@@ -127,7 +138,28 @@ export class Game {
     this.menu.hide();
     document.getElementById("hud").hidden = false;
     this.running = true;
+    this.menu.fromGame = false;
+    this.audio.refresh();
     this.toast(PUZZLES[this.current()].hint, 7);
+  }
+  openSettings() {
+    this.openMenu();
+    this.menu.fromGame = true;
+    this.menu.go("settings");
+  }
+  startLayout() {
+    this.editing = true;
+    this.menu.hide();
+    document.getElementById("hud").hidden = false;
+    document.getElementById("hud").classList.add("editing");
+    document.getElementById("editBar").hidden = false;
+  }
+  endLayout() {
+    this.editing = false;
+    document.getElementById("hud").classList.remove("editing");
+    document.getElementById("editBar").hidden = true;
+    document.getElementById("hud").hidden = true;
+    this.menu.go("settings");
   }
   openMenu() {
     this.running = false;

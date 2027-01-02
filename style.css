@@ -51,3 +51,22 @@ button { font:inherit; color:#eef; background:rgba(22,28,58,.85); border:1px sol
 /* làm mờ chỗ cắt ở đầu cánh tay để không lộ mép ảnh khi tay vươn lên */
 #hands .left img { -webkit-mask-image:linear-gradient(45deg,transparent 2%,#000 20%); mask-image:linear-gradient(45deg,transparent 2%,#000 20%); }
 #hands .right img { -webkit-mask-image:linear-gradient(to top,transparent 0,#000 9%); mask-image:linear-gradient(to top,transparent 0,#000 9%); }
+
+/* cài đặt */
+#panel h3 { color:#7fd8ff; font-size:15px; margin-top:16px; border-bottom:1px solid #fff2; text-align:left; }
+#panel .row { display:block; text-align:left; margin-top:8px; }
+#panel input[type=range] { width:100%; height:32px; padding:0; touch-action:none; accent-color:#7fd8ff; }
+#panel .choices { display:flex; gap:8px; }
+#panel button.sel { background:#1f6f8f; font-weight:bold; }
+#fps { position:fixed; left:50%; top:4px; transform:translateX(-50%); font-size:11px; text-shadow:0 0 3px #000; pointer-events:none; }
+#editBar { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); display:flex; gap:8px; align-items:center; padding:10px 14px; border-radius:14px; background:#10142cee; border:1px dashed #7fd8ff; font-size:13px; white-space:nowrap; z-index:5; }
+#hud.editing #joystick, #hud.editing #buttons button { outline:2px dashed #f5d77a; }
+#hud.swap #joystick { left:auto; right:calc(20px + env(safe-area-inset-right)); }
+#hud.swap #buttons { right:auto; left:calc(12px + env(safe-area-inset-left)); }
+
+/* kích thước nút theo cài đặt: đổi kích thước thật nên không đè lên nhau */
+#hud #joystick { width:calc(112px * var(--ui,1)); height:calc(112px * var(--ui,1)); }
+#hud #stick { width:calc(46px * var(--ui,1)); height:calc(46px * var(--ui,1)); }
+#hud #buttons { grid-template-columns:repeat(2,calc(84px * var(--ui,1))); font-size:calc(12px * var(--ui,1)); }
+#hud #buttons button { min-height:calc(44px * var(--ui,1)); }
+@media (orientation:landscape) and (max-height:600px) { #hud #buttons { grid-template-columns:repeat(3,calc(80px * var(--ui,1))); } }

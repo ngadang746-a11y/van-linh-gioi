@@ -1,6 +1,7 @@
 import { LAWS, MATERIALS, COMBOS, PRINCIPLES } from "../laws/Rules.js";
 import { PUZZLES, ZONES } from "../missions/Puzzles.js";
 import { fresh } from "../core/SaveSystem.js";
+import { settingsPage, onSlider, applyUI, defaultUI } from "./Settings.js";
 
 // Xin toàn màn hình và khóa ngang; máy nào không hỗ trợ (iPhone) thì người chơi tự xoay.
 async function landscape() {
@@ -22,6 +23,7 @@ export class Menu {
       const b = e.target.closest("button[data-go]");
       if (b) this.go(b.dataset.go, b.dataset.arg);
     });
+    this.panel.addEventListener("input", e => { if (e.target.dataset.set) onSlider(game, e.target); });
   }
   show(html) { this.overlay.hidden = false; this.panel.innerHTML = html; this.panel.scrollTop = 0; }
   hide() { this.overlay.hidden = true; }
@@ -37,7 +39,7 @@ export class Menu {
   go(page, arg) {
     const g = this.game, d = g.data, back = this.button("← Quay lại", "main");
     const page_ = (title, body) => this.show(`<h2>${title}</h2>${body}${back}`);
-    if (page === "main") { landscape(); this.main(); }
+    if (page === "main") { landscape(); this.fromGame = false; this.main(); }
     if (page === "splash") this.splash();
     if (page === "play") { landscape(); g.play(); }
     if (page === "travel") { g.travel(Number(arg)); g.play(); }
@@ -52,12 +54,21 @@ export class Menu {
       page_("Thành tựu", list.map(([n, s, ok]) => item(`${ok ? "🏆" : "🔒"} ${n}`, s)).join(""));
     }
     if (page === "settings") {
-      page_("Cài đặt", `<p>Tên nhân vật</p><input id="nameBox" maxlength="20" value="${esc(d.name)}">` + this.button("Lưu tên", "rename") + this.button(`Âm thanh: ${d.sound ? "Bật" : "Tắt"}`, "sound") + this.button(`Độ nhạy nhìn: ${d.sense}x`, "sense") + this.button(`Đồ họa: ${d.quality === "low" ? "Mượt (máy yếu)" : "Nét cao"}`, "quality") + this.button("Xóa tiến trình", "ask"));
+      const top = this.panel.scrollTop, same = this.panel.querySelector('[data-go="quality"]');
+      const leave = this.fromGame ? this.button("▶ Tiếp tục chơi", "play") : back;
+      this.show(leave + settingsPage(g, this.button.bind(this)) + leave);
+      document.getElementById("nameBox").value = d.name;
+      if (same) this.panel.scrollTop = top; // không nhảy lên đầu khi đổi một mục
     }
-    if (page === "rename") { d.name = document.getElementById("nameBox").value.trim() || "Lữ khách"; g.save(); this.main(); }
-    if (page === "sound") { d.sound = !d.sound; g.save(); this.go("settings"); }
-    if (page === "quality") { d.quality = d.quality === "low" ? "high" : "low"; g.save(); g.setQuality(); this.go("settings"); }
-    if (page === "sense") { d.sense = d.sense >= 2 ? 0.5 : d.sense + 0.5; g.save(); this.go("settings"); }
+    const again = () => { g.save(); this.go("settings"); };
+    if (page === "rename") { d.name = document.getElementById("nameBox").value.trim() || "Lữ khách"; again(); }
+    if (page === "sound") { d.sound = !d.sound; g.audio.refresh(); again(); }
+    if (page === "quality") { d.quality = arg; g.setQuality(); again(); }
+    if (page === "fps") { d.fps = Number(arg); again(); }
+    if (page === "showFps") { d.showFps = !d.showFps; again(); }
+    if (page === "swap") { d.ui.swap = !d.ui.swap; d.ui.pos = {}; applyUI(d); again(); }
+    if (page === "uiReset") { d.ui = defaultUI(); d.sense = 1; applyUI(d); again(); }
+    if (page === "layout") { g.startLayout(); }
     if (page === "ask") page_("Xóa toàn bộ tiến trình?", this.button("Xóa hẳn", "wipe"));
     if (page === "wipe") { g.restart(fresh()); this.main(); }
   }
