@@ -184,7 +184,20 @@ export class Game {
     } else this.toast("Một cấu trúc ẩn hiện ra.");
   }
   echo() { this.toast(this.echoes.toggle(this.player)); }
+  pickUp(s) {
+    s.mesh.visible = false;
+    this.data.laws.push(s.law);
+    this.law = s.law;
+    this.save();
+    this.hands.grab();
+    this.audio.play(660, 0.6);
+    this.toast(`Nhận mảnh quy luật ${LAWS[s.law].name}! ${LAWS[s.law].info}`, 7);
+  }
+  // mảnh quy luật đang ở trong tầm tay thì với lấy, không thì xem gợi ý
   interact() {
+    const p = this.player.pos;
+    const near = this.world.shards.find(s => s.mesh.visible && Math.hypot(p.x - s.mesh.position.x, p.z - s.mesh.position.z) < 3);
+    if (near) return this.pickUp(near);
     this.toast(PUZZLES[this.current()].hint, 8);
   }
 
@@ -206,12 +219,7 @@ export class Game {
     for (const s of this.world.shards) {
       s.mesh.rotation.y += dt * 2;
       if (s.mesh.visible && Math.hypot(p.pos.x - s.mesh.position.x, p.pos.z - s.mesh.position.z) < 1.2) {
-        s.mesh.visible = false;
-        this.data.laws.push(s.law);
-        this.law = s.law;
-        this.save();
-        this.audio.play(660, 0.6);
-        this.toast(`Nhận mảnh quy luật ${LAWS[s.law].name}! ${LAWS[s.law].info}`, 7);
+        this.pickUp(s);
       }
     }
     if (p.pos.y < -2.5) { this.respawn(); this.toast("Bạn rơi vào hư không và quay lại điểm đầu phòng."); }
@@ -257,11 +265,12 @@ export class Game {
     const moved = this.last ? Math.hypot(p.pos.x - this.last.x, p.pos.z - this.last.z) : 0;
     this.last = { x: p.pos.x, z: p.pos.z };
     const walking = this.running && p.onGround && moved > 0.01 && moved < 1;
-    if (walking) this.stride = (this.stride ?? 0) + moved * 2.2;
+    if (walking) this.stride = (this.stride ?? 0) + moved * 1.9;
     if (walking) this.camera.position.y += Math.abs(Math.sin(this.stride)) * 0.035;
     this.sun.position.set(p.pos.x - 7, 20, p.pos.z + 6);
     this.sun.target.position.set(p.pos.x, 0, p.pos.z - 4);
     this.renderer.render(this.scene, this.camera);
-    if (this.running) this.hands.render(this.renderer, this.camera, dt, this.stride ?? 0, walking, this.law);
+    this.hands.visible = this.running;
+    if (this.running) this.hands.update(dt, { stride: this.stride ?? 0, walking, running: this.input.run, vy: p.onGround ? 0 : p.vy, yaw: p.yaw, pushing: p.pushing, law: this.law });
   }
 }

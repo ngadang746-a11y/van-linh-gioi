@@ -18,12 +18,14 @@ export class Player {
     const sin = Math.sin(this.yaw), cos = Math.cos(this.yaw);
     const move = { x: (x * cos + z * sin) * speed * dt, z: (z * cos - x * sin) * speed * dt };
     const solids = world.solids();
+    this.pushing = false;
     for (const a of ["x", "z"]) {
       const before = this.pos[a];
       const hit = moveAxis(this.pos, this, a, move[a], solids);
       // đẩy thùng gỗ nếu phía sau nó còn chỗ
       if (hit?.kind === "crate" && !hit.has("time", "echoforce")) {
         const push = move[a] * 0.6, old = hit.pos[a];
+        this.pushing = true;
         if (!moveAxis(hit.pos, hit, a, push, world.solids(hit))) this.pos[a] = before + (hit.pos[a] - old);
       }
     }
