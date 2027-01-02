@@ -110,7 +110,17 @@ export class Game {
     const k = Math.max(0, Math.min(countOfZone(zone) - 1, Math.floor(-this.player.pos.z / LENGTH)));
     return firstOfZone(zone) + k;
   }
+  // chọn một màn bất kỳ đã mở khóa; màn đã giải được dựng lại để chơi lại
+  playLevel(i) {
+    this.travel(PUZZLES[i].zone);
+    if (this.data.solved.includes(i)) this.replay = i;
+    this.respawn(i);
+    this.resetPuzzle();
+    this.play();
+  }
+  levelOpen(i) { return i === 0 || this.data.solved.includes(i) || this.data.solved.includes(i - 1); }
   travel(zone) {
+    this.replay = null;
     if (!this.unlocked(zone)) zone = 0;
     this.data.zone = zone;
     let i = firstOfZone(zone);
@@ -124,11 +134,13 @@ export class Game {
   respawn(i = this.current()) {
     this.player.teleport(checkpoint(i));
     this.spent = 0;
+    this.casts = 0;
   }
   resetPuzzle() {
     const i = this.current();
     this.echoes.clear();
     // phòng đã giải cũng dựng lại được để chơi lại và thử tổ hợp
+    if (this.data.solved.includes(i)) this.replay = i;
     for (const t of this.world.segments[i]) { t.mesh.material.color.set(t.tint ?? t.color); t.reset(); }
     this.respawn(i);
     this.toast("Đã đặt lại câu đố.");
@@ -196,6 +208,7 @@ export class Game {
     const dir = this.player.direction().setY(0).normalize();
     if (!this.laws.apply(t, this.law, dir)) return this.toast("Vật liệu này không phản ứng với " + law.name + ".");
     this.player.energy -= law.cost;
+    this.casts++;
     this.hands.cast();
     this.audio.play(200 + Object.keys(LAWS).indexOf(this.law) * 120);
     t.sync();
@@ -259,16 +272,28 @@ export class Game {
     // đã vượt qua ranh giới cuối phòng = giải xong
     const zone = this.data.zone, first = firstOfZone(zone);
     for (let i = first; i < first + countOfZone(zone); i++) {
-      if (!this.data.solved.includes(i) && p.pos.z < startZ(i) - LENGTH + 0.3 && p.pos.y > -0.5 && p.onGround) {
-        this.data.solved.push(i);
-        this.data.records[i] = Math.round(this.spent * 10) / 10;
+      const again = this.replay === i;
+      if ((again || !this.data.solved.includes(i)) && p.pos.z < startZ(i) - LENGTH + 0.3 && p.pos.y > -0.5 && p.onGround) {
+        const time = Math.round(this.spent * 10) / 10;
+        const stars = 1 + (time <= PUZZLES[i].par) + (this.casts <= PUZZLES[i].casts);
+        if (!again) this.data.solved.push(i);
+        this.replay = null;
+        this.data.records[i] = Math.min(time, this.data.records[i] ?? Infinity);
+        this.data.stars[i] = Math.max(stars, this.data.stars[i] ?? 0);
         this.spent = 0;
+        this.casts = 0;
         this.echoes.clear();
         this.open(i);
         this.save();
         this.audio.play(440, 0.5);
-        this.toast(`✓ Hoàn thành: ${PUZZLES[i].name}`);
+        this.toast(`✓ ${PUZZLES[i].name} ${"★".repeat(stars)}${"☆".repeat(3 - stars)} (${time}s)`, 5);
       }
+    }
+    // màn có giới hạn thời gian
+    const now = this.current(), limit = PUZZLES[now].limit;
+    if (limit && this.spent > limit && (this.replay === now || !this.data.solved.includes(now))) {
+      this.resetPuzzle();
+      this.toast("⏱ Hết giờ! Thử lại nhé.");
     }
     for (const portal of this.world.portals) {
       portal.mesh.rotation.y += dt;
@@ -279,7 +304,7 @@ export class Game {
         } else if (zone === ZONES.length - 1) {
           this.respawn(first);
           this.openMenu();
-          this.menu.show(`<h2>Bạn đã đi hết phiên bản 0.1</h2><p>Thực tại đã thay đổi theo tay bạn.</p>${this.menu.button("Về màn hình chính", "main")}`);
+          this.menu.show(`<h2>Bạn đã vượt cả 5 cấp độ</h2><p>Thực tại đã thay đổi theo tay bạn.</p>${this.menu.button("Về màn hình chính", "main")}`);
         }
       }
     }

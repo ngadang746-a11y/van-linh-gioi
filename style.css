@@ -70,3 +70,14 @@ button { font:inherit; color:#eef; background:rgba(22,28,58,.85); border:1px sol
 #hud #buttons { grid-template-columns:repeat(2,calc(84px * var(--ui,1))); font-size:calc(12px * var(--ui,1)); }
 #hud #buttons button { min-height:calc(44px * var(--ui,1)); }
 @media (orientation:landscape) and (max-height:600px) { #hud #buttons { grid-template-columns:repeat(3,calc(80px * var(--ui,1))); } }
+
+/* vuốt cuộn được trong bảng menu, kể cả khi ngón tay đặt trên nút */
+#panel, #panel * { touch-action:pan-y; }
+#panel input { user-select:text; -webkit-user-select:text; }
+#panel .tabs { display:flex; gap:6px; margin-top:4px; }
+#panel .tabs button { margin-top:0; padding:4px 2px; }
+
+/* chọn cấp độ */
+#panel .levels { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
+#panel .levels button { margin-top:0; font-size:13px; line-height:1.3; }
+#panel .levels button:disabled { opacity:.35; }

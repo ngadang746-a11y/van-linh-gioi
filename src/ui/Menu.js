@@ -33,7 +33,7 @@ export class Menu {
   }
   main() {
     const d = this.game.data, level = 1 + Math.floor((d.solved.length * 50 + Object.keys(d.combos).length * 40 + d.relics.length * 30) / 100);
-    const pages = [["map", "Bản đồ"], ["bag", "Kho vật phẩm"], ["laws", "Quy luật"], ["journal", "Nhật ký"], ["quests", "Nhiệm vụ"], ["awards", "Thành tựu"], ["settings", "Cài đặt"]];
+    const pages = [["levels", "🎯 Cấp độ"], ["map", "Bản đồ"], ["bag", "Kho vật phẩm"], ["laws", "Quy luật"], ["journal", "Nhật ký"], ["quests", "Nhiệm vụ"], ["awards", "Thành tựu"], ["settings", "Cài đặt"]];
     this.show(`<h1>VẠN GIỚI</h1><p>${esc(d.name)} • Cấp khám phá ${level}</p>${this.button(d.solved.length ? "▶ CHƠI TIẾP" : "▶ VÀO VÙNG KHỞI NGUYÊN", "play")}<div class="grid">${pages.map(([g, l]) => this.button(l, g)).join("")}</div>`);
   }
   go(page, arg) {
@@ -43,23 +43,29 @@ export class Menu {
     if (page === "splash") this.splash();
     if (page === "play") { landscape(); g.play(); }
     if (page === "travel") { g.travel(Number(arg)); g.play(); }
-    if (page === "map") page_("Bản đồ thế giới", ZONES.map((z, i) => g.unlocked(i) ? this.button(`${z.name} (${PUZZLES.filter((p, k) => p.zone === i && d.solved.includes(k)).length}/${PUZZLES.filter(p => p.zone === i).length})`, "travel", i) : item("🔒 " + z.name)).join("") + item("🔒 Thành phố Phân Mảnh", "Giai đoạn sau") + item("🔒 Vùng Hư Vô", "Giai đoạn sau"));
+    if (page === "levels") page_("Chọn cấp độ", `<p>★ ${Object.values(d.stars).reduce((a, b) => a + b, 0)}/${PUZZLES.length * 3} — sao thứ 2: nhanh; sao thứ 3: ít dùng năng lực.</p>` + ZONES.map((z, k) => `<h3>${z.tier} — ${z.name}</h3><div class="levels">` + PUZZLES.map((p, i) => p.zone !== k ? "" : `<button data-go="level" data-arg="${i}" ${g.levelOpen(i) ? "" : "disabled"}>${i + 1}${p.limit ? " ⏱" : ""}<br>${g.levelOpen(i) ? "★".repeat(d.stars[i] ?? 0) + "☆".repeat(3 - (d.stars[i] ?? 0)) : "🔒"}</button>`).join("") + "</div>").join(""));
+    if (page === "level") { g.playLevel(Number(arg)); }
+    if (page === "map") page_("Bản đồ thế giới", ZONES.map((z, i) => g.unlocked(i) ? this.button(`${z.name} (${PUZZLES.filter((p, k) => p.zone === i && d.solved.includes(k)).length}/${PUZZLES.filter(p => p.zone === i).length})`, "travel", i) : item("🔒 " + z.name)).join("") + item("🔒 Thành phố Phân Mảnh", "Giai đoạn sau"));
     if (page === "bag") page_("Kho vật phẩm", (d.laws.map(l => item("Mảnh " + LAWS[l].name)).join("") || item("Chưa có mảnh quy luật")) + item(`Di vật: ${d.relics.length}/3`, "Giấu ở góc trái một số phòng; dùng Ánh sáng hoặc Âm thanh."));
     if (page === "laws") page_("Sổ quy tắc", PRINCIPLES.map((p, i) => item(`${i + 1}.`, p)).join("") + Object.entries(LAWS).map(([k, l]) => item(`${l.name}${d.laws.includes(k) ? "" : " 🔒"}`, `${l.info} Tốn ${l.cost} năng lượng, kéo dài ${l.time}s.`)).join("") + Object.values(MATERIALS).map(m => item(m.name, "Phản ứng với: " + m.accepts.map(a => LAWS[a].name).join(", "))).join("") + "<h2>Trang bị</h2>" + d.laws.map(l => this.button("Dùng " + LAWS[l].name, "equip", l)).join(""));
     if (page === "equip") { g.law = arg; g.play(); }
     if (page === "journal") page_("Nhật ký khám phá", `<p>Tổ hợp: ${Object.keys(d.combos).length}/${COMBOS.length}</p>` + COMBOS.map(c => { const f = d.combos[c.id]; return f ? item(c.name, `${LAWS[c.a].name} + ${LAWS[c.b].name}: ${c.info}<br><small>${esc(f.who)} • ${esc(f.zone)} • ${esc(f.at)}</small>`) : item("???", `${LAWS[c.a].name} + ?`); }).join(""));
     if (page === "quests") page_("Nhiệm vụ", PUZZLES.map((p, i) => item(`${d.solved.includes(i) ? "✓" : "○"} ${i + 1}. ${p.name}`, `${ZONES[p.zone].name}${d.records[i] ? " • kỷ lục " + Number(d.records[i]).toFixed(1) + "s" : ""}`)).join(""));
     if (page === "awards") {
-      const list = [["Tỉnh giấc", "Giải câu đố đầu tiên", d.solved.length >= 1], ["Người viết luật", "Có đủ 5 quy luật", d.laws.length >= 5], ["Nhà giả kim thực tại", "Tìm đủ 5 tổ hợp", Object.keys(d.combos).length >= 5], ["Kẻ nhìn thấu", "Tìm đủ 3 di vật", d.relics.length >= 3], ["Chủ nhân Vạn Giới", "Giải hết 12 câu đố", d.solved.length >= PUZZLES.length]];
+      const list = [["Tỉnh giấc", "Giải câu đố đầu tiên", d.solved.length >= 1], ["Người viết luật", "Có đủ 5 quy luật", d.laws.length >= 5], ["Nhà giả kim thực tại", "Tìm đủ 5 tổ hợp", Object.keys(d.combos).length >= 5], ["Kẻ nhìn thấu", "Tìm đủ 3 di vật", d.relics.length >= 3], ["Chủ nhân Vạn Giới", "Giải hết 20 màn", d.solved.length >= PUZZLES.length]];
       page_("Thành tựu", list.map(([n, s, ok]) => item(`${ok ? "🏆" : "🔒"} ${n}`, s)).join(""));
     }
+    if (page === "tab") { this.tab = arg; page = "settings"; }
     if (page === "settings") {
-      const top = this.panel.scrollTop, same = this.panel.querySelector('[data-go="quality"]');
+      this.tab ??= "smooth";
+      const top = this.panel.scrollTop, same = this.panel.querySelector(`[data-go="tab"][data-arg="${this.tab}"].sel`);
       const leave = this.fromGame ? this.button("▶ Tiếp tục chơi", "play") : back;
-      this.show(leave + settingsPage(g, this.button.bind(this)) + leave);
-      document.getElementById("nameBox").value = d.name;
+      this.show(settingsPage(g, this.button.bind(this), (this.tab ??= "smooth")) + leave);
+      const name = document.getElementById("nameBox");
+      if (name) name.value = d.name;
       if (same) this.panel.scrollTop = top; // không nhảy lên đầu khi đổi một mục
     }
+    if (page === "test") g.audio.play(520, 0.5);
     const again = () => { g.save(); this.go("settings"); };
     if (page === "rename") { d.name = document.getElementById("nameBox").value.trim() || "Lữ khách"; again(); }
     if (page === "sound") { d.sound = !d.sound; g.audio.refresh(); again(); }

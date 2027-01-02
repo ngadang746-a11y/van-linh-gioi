@@ -14,7 +14,8 @@ export class HUD {
     if (this.timer <= 0) this.el("toast").textContent = "";
     const p = PUZZLES[i];
     const done = g.data.solved.includes(i);
-    this.el("area").textContent = `${ZONES[p.zone].name}\n${done ? "✓ " : ""}${i + 1}/${PUZZLES.length}: ${p.name}`;
+    const clock = p.limit && (!done || g.replay === i) ? `  ⏱ ${Math.max(0, Math.ceil(p.limit - g.spent))}s` : "";
+    this.el("area").textContent = `${ZONES[p.zone].tier} • ${ZONES[p.zone].name}\n${done ? "✓ " : ""}${i + 1}/${PUZZLES.length}: ${p.name}${clock}`;
     this.el("lawBtn").textContent = g.law ? "⟳ " + LAWS[g.law].name : "Chưa có quy luật";
     this.el("echoBtn").textContent = g.echoes.recording ? "▶ Phát" : "● Ghi ký ức";
     this.el("echoBtn").classList.toggle("on", g.echoes.recording);

@@ -36,7 +36,7 @@ export class WorldManager {
     floor(5, 0);
     for (let k = 0; k < n; k++) {
       const a = -k * LENGTH, p = PUZZLES[first + k];
-      if (["bridge", "mover", "water"].includes(p.type)) { floor(a, a - 5); floor(a - 14, a - LENGTH); }
+      if (["bridge", "mover", "water", "bridgeveil", "icecrystal", "movervine", "icevine"].includes(p.type)) { floor(a, a - 5); floor(a - 14, a - LENGTH); }
       else floor(a, a - LENGTH);
     }
     floor(-n * LENGTH, -n * LENGTH - 5);
@@ -77,11 +77,11 @@ export class WorldManager {
     const p = PUZZLES[i], x = zoneX(p.zone), a = startZ(i), end = a - LENGTH + 1.5;
     const list = this.segments[i], zone = ZONES[p.zone];
     const add = o => this.add(list, o);
-    const doorway = () => {
+    const doorway = (end = a - LENGTH + 1.5) => {
       for (const side of [-1, 1]) this.add(this.fixed, { x: x + side * 4, y: 0, z: end, w: 4, h: 6, d: 1, color: zone.wall, kind: "wall" });
       this.add(this.fixed, { x, y: 5, z: end, w: 4, h: 1, d: 1, color: zone.wall, kind: "wall" });
     };
-    const door = (kind, material, color, extra = {}) => add({ x, y: 0, z: end, w: 4, h: 5, d: 0.8, kind, material, color, ...extra });
+    const door = (kind, material, color, extra = {}, at = end) => add({ x, y: 0, z: at, w: 4, h: 5, d: 0.8, kind, material, color, ...extra });
     const plate = (px, pz, hidden = false) => add({ x: x + px, y: 0, z: a + pz, w: 1.8, h: 0.08, d: 1.8, kind: "plate", color: 0xffd76a, solid: false, material: hidden ? "hidden" : null });
     const crate = (px, pz) => add({ x: x + px, y: 0, z: a + pz, w: 1.2, h: 1.2, d: 1.2, kind: "crate", material: "wood", color: 0x9a6535 });
     const gap = (o) => add({ x, z: a - 9.5, d: 9, ...o });
@@ -101,6 +101,24 @@ export class WorldManager {
     if (p.type === "echo2") { doorway(); const pl = [plate(-4, -6), plate(4, -12)]; door("gate", null, 0x4f9a80, { plates: pl }); }
     if (p.type === "echo3") { doorway(); const pl = [plate(-4, -5), plate(4, -9), plate(-4, -13)]; door("gate", null, 0x4f9a80, { plates: pl }); }
     if (p.type === "secret3") { doorway(); const pl = [plate(-4, -6, true), plate(3, -11), plate(4, -5)]; crate(3, -7); door("gate", null, 0x4f9a80, { plates: pl }); }
+
+    // màn ghép nhiều quy luật
+    const crystalAt = at => { doorway(at); door("barrier", "crystal", 0x8fe8ff, {}, at); };
+    const vineEnd = () => { doorway(); door("barrier", "vine", 0x3f7d2c); };
+    const bridge = () => gap({ y: -4, w: 3, h: 1, kind: "lift", material: "stone", color: 0xa49cc4, lift: 3 });
+    const river = () => gap({ y: -1.4, w: 12, h: 1, kind: "water", material: "water", color: 0x2f8fd0, solid: false });
+    if (p.type === "double") { crystalAt(a - 8); vineEnd(); }
+    if (p.type === "bridgeveil") { bridge(); doorway(); door("veil", "veil", 0xfff1a0); }
+    if (p.type === "icecrystal") { river(); crystalAt(end); }
+    if (p.type === "movervine") { gap({ y: -1, w: 3, h: 1, kind: "mover", material: "stone", color: 0xc4a46a }); vineEnd(); }
+    if (p.type === "icevine") { river(); vineEnd(); }
+    if (p.type === "rush") { crystalAt(a - 8); doorway(); door("lift", "stone", 0x77716a, { lift: 4.2 }); }
+    if (p.type === "final") {
+      crystalAt(a - 3.5);
+      doorway();
+      const pl = [plate(-4, -7, true), plate(4, -10), plate(-4, -13)];
+      door("gate", null, 0x4f9a80, { plates: pl });
+    }
 
     if (p.give) {
       const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.45), makeMaterial(0xf5d77a, 0.8));

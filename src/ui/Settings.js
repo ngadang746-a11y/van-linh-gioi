@@ -19,28 +19,30 @@ export function applyUI(data) {
   }
 }
 
-export function settingsPage(game, button) {
+// Mỗi thẻ vừa gọn một màn hình, không phải cuộn nhiều.
+const TABS = [["smooth", "Độ mượt"], ["keys", "Nút bấm"], ["sound", "Âm thanh"], ["other", "Khác"]];
+export function settingsPage(game, button, tab) {
   const d = game.data;
-  return `<h2>⚙ Cài đặt</h2>
-  <h3>Độ mượt</h3>
-  ${choice(button, "quality", [["low", "Mượt"], ["mid", "Cân bằng"], ["high", "Nét cao"]], d.quality)}
-  ${choice(button, "fps", [[30, "30 FPS"], [60, "60 FPS"]], d.fps)}
-  ${button(`Hiện số khung hình: ${d.showFps ? "Bật" : "Tắt"}`, "showFps")}
-  <h3>Nút điều khiển</h3>
-  ${slider("size", "Kích thước", d.ui.size, 70, 135)}
-  ${slider("opacity", "Độ rõ", d.ui.opacity, 30, 100)}
-  ${slider("sense", "Độ nhạy nhìn", Math.round(d.sense * 100), 30, 250)}
-  ${button("✥ Kéo thả vị trí nút", "layout")}
-  ${button(`Bố cục: ${d.ui.swap ? "Cần di chuyển bên phải" : "Cần di chuyển bên trái"}`, "swap")}
-  ${button("Đặt lại nút mặc định", "uiReset")}
-  <h3>Âm thanh</h3>
-  ${button(`Âm thanh: ${d.sound ? "Bật" : "Tắt"}`, "sound")}
-  ${slider("volume", "Hiệu ứng", d.volume, 0, 100)}
-  ${slider("music", "Nhạc nền", d.music, 0, 100)}
-  <h3>Nhân vật</h3>
-  <input id="nameBox" maxlength="20">
-  ${button("Lưu tên", "rename")}
-  ${button("Xóa tiến trình", "ask")}`;
+  const pages = {
+    smooth: () => `${choice(button, "quality", [["low", "Mượt"], ["mid", "Cân bằng"], ["high", "Nét cao"]], d.quality)}
+      ${choice(button, "fps", [[30, "30 FPS"], [60, "60 FPS"]], d.fps)}
+      ${button(`Hiện số khung hình: ${d.showFps ? "Bật" : "Tắt"}`, "showFps")}`,
+    keys: () => `${button("✥ Kéo thả vị trí nút", "layout")}
+      ${slider("size", "Kích thước", d.ui.size, 70, 135)}
+      ${slider("opacity", "Độ rõ", d.ui.opacity, 30, 100)}
+      ${slider("sense", "Độ nhạy nhìn", Math.round(d.sense * 100), 30, 250)}
+      ${button(`Cần di chuyển: ${d.ui.swap ? "bên phải" : "bên trái"}`, "swap")}
+      ${button("Đặt lại nút mặc định", "uiReset")}`,
+    sound: () => `${button(`Âm thanh: ${d.sound ? "Bật" : "Tắt"}`, "sound")}
+      ${slider("volume", "Hiệu ứng", d.volume, 0, 100)}
+      ${slider("music", "Nhạc nền", d.music, 0, 100)}
+      ${button("▶ Nghe thử", "test")}`,
+    other: () => `<p>Tên nhân vật</p><input id="nameBox" maxlength="20">
+      ${button("Lưu tên", "rename")}
+      ${button("Xóa tiến trình", "ask")}`
+  };
+  const bar = TABS.map(([id, label]) => button(label, "tab", id).replace("<button", `<button class="${id === tab ? "sel" : ""}"`)).join("");
+  return `<h2>⚙ Cài đặt</h2><div class="tabs">${bar}</div>${pages[tab]()}`;
 }
 
 // Thanh trượt thay đổi tức thì.
