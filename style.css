@@ -23,4 +23,18 @@ button { font:inherit; color:#eef; background:rgba(22,28,58,.85); border:1px sol
 #panel .grid { display:grid; grid-template-columns:1fr 1fr; gap:0 8px; }
 #panel .item { text-align:left; padding:7px 0; border-bottom:1px solid #fff2; }
 #panel input { font:inherit; padding:6px; width:100%; border-radius:8px; }
-@media (orientation:landscape) and (max-height:500px) { #buttons { grid-template-columns:repeat(3,84px); } #toast { top:18%; } }
+#rotate { position:fixed; inset:0; z-index:50; display:none; align-items:center; justify-content:center; text-align:center; padding:24px; background:#0b0f1e; font-size:18px; line-height:2; }
+/* điện thoại cầm dọc: yêu cầu xoay ngang */
+@media (orientation:portrait) and (pointer:coarse) { #rotate { display:flex; } }
+@media (orientation:landscape) and (max-height:600px) {
+  #joystick { left:calc(20px + env(safe-area-inset-left)); bottom:28px; }
+  #buttons { right:calc(12px + env(safe-area-inset-right)); bottom:28px; grid-template-columns:repeat(3,80px); }
+  #energy { left:30%; right:38%; bottom:10px; }
+  #area { left:calc(10px + env(safe-area-inset-left)); max-width:40%; }
+  #minimap { right:calc(10px + env(safe-area-inset-right)); width:84px; height:84px; }
+  #top { top:10px; right:calc(102px + env(safe-area-inset-right)); flex-direction:row; }
+  #toast { top:20%; left:18%; right:18%; }
+  #panel { width:min(92%,640px); max-height:94%; padding:12px 18px; }
+  #panel .grid { grid-template-columns:repeat(4,1fr); }
+  #panel h1 { font-size:22px; }
+}

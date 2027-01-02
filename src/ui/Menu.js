@@ -2,6 +2,14 @@ import { LAWS, MATERIALS, COMBOS, PRINCIPLES } from "../laws/Rules.js";
 import { PUZZLES, ZONES } from "../missions/Puzzles.js";
 import { fresh } from "../core/SaveSystem.js";
 
+// Xin toàn màn hình và khóa ngang; máy nào không hỗ trợ (iPhone) thì người chơi tự xoay.
+async function landscape() {
+  if (!matchMedia("(pointer:coarse)").matches) return;
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen();
+    await screen.orientation.lock("landscape");
+  } catch {}
+}
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const item = (title, sub = "") => `<div class="item"><b>${title}</b>${sub ? "<br>" + sub : ""}</div>`;
 
@@ -29,9 +37,9 @@ export class Menu {
   go(page, arg) {
     const g = this.game, d = g.data, back = this.button("← Quay lại", "main");
     const page_ = (title, body) => this.show(`<h2>${title}</h2>${body}${back}`);
-    if (page === "main") this.main();
+    if (page === "main") { landscape(); this.main(); }
     if (page === "splash") this.splash();
-    if (page === "play") g.play();
+    if (page === "play") { landscape(); g.play(); }
     if (page === "travel") { g.travel(Number(arg)); g.play(); }
     if (page === "map") page_("Bản đồ thế giới", ZONES.map((z, i) => g.unlocked(i) ? this.button(`${z.name} (${PUZZLES.filter((p, k) => p.zone === i && d.solved.includes(k)).length}/${PUZZLES.filter(p => p.zone === i).length})`, "travel", i) : item("🔒 " + z.name)).join("") + item("🔒 Thành phố Phân Mảnh", "Giai đoạn sau") + item("🔒 Vùng Hư Vô", "Giai đoạn sau"));
     if (page === "bag") page_("Kho vật phẩm", (d.laws.map(l => item("Mảnh " + LAWS[l].name)).join("") || item("Chưa có mảnh quy luật")) + item(`Di vật: ${d.relics.length}/3`, "Giấu ở góc trái một số phòng; dùng Ánh sáng hoặc Âm thanh."));

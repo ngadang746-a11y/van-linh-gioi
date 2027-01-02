@@ -28,7 +28,7 @@ export class WorldManager {
   buildShell(zone, z) {
     const x = zoneX(z), n = countOfZone(z), total = n * LENGTH + 10;
     const first = firstOfZone(z);
-    const wall = (wx, wz, w, h, d, y = 0) => this.add(this.fixed, { x: wx, y, z: wz, w, h, d, color: zone.wall, kind: "wall" });
+    const wall = (wx, wz, w, h, d, y = 0) => this.add(this.fixed, { x: wx, y, z: wz, w, h: Math.min(h, 6), d, color: zone.wall, kind: "wall" });
     const floor = (a, b) => this.add(this.fixed, { x, y: -1, z: (a + b) / 2, w: 12, h: 1, d: a - b, color: zone.floor, kind: "floor" });
     wall(x - 6.5, 5 - total / 2, 1, 8, total);
     wall(x + 6.5, 5 - total / 2, 1, 8, total);
@@ -45,11 +45,32 @@ export class WorldManager {
     portal.position.set(x, 1.6, -n * LENGTH - 3.5);
     this.scene.add(portal);
     this.portals.push({ zone: z, x, z: portal.position.z, mesh: portal });
-    // cây và tinh thể trang trí đặt trên tường
-    for (let k = 0; k < total / 5; k++) for (const side of [-1, 1]) {
-      const deco = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2 + (k % 3), 6), makeMaterial([0x2f6b40, 0x8d6fd8, 0x1f7a5c][z]));
-      deco.position.set(x + side * 6.6, 9 + (k % 3) / 2, 3 - k * 5);
-      this.scene.add(deco);
+    this.buildForest(z, x, total);
+  }
+  // Cây thân gỗ, tán nhiều tầng đứng ngoài tường; Vực Đảo Ngược dùng tinh thể và đảo nổi.
+  buildForest(z, x, total) {
+    const trunk = new THREE.CylinderGeometry(0.25, 0.4, 6, 6);
+    const crown = new THREE.ConeGeometry(1.9, 3.4, 7);
+    const crystal = new THREE.OctahedronGeometry(1.2);
+    const bark = makeMaterial(0x60402b, 0.02);
+    const leaves = [0x315b35, 0x3f7044, z === 2 ? 0x1f7a5c : 0x52804a].map(c => makeMaterial(c, 0.04));
+    const gems = [0x8d6fd8, 0x5fb8d8].map(c => makeMaterial(c, 0.45));
+    const put = (geometry, material, px, py, pz, s = 1) => {
+      const m = new THREE.Mesh(geometry, material);
+      m.position.set(px, py, pz);
+      m.scale.setScalar(s);
+      this.scene.add(m);
+      return m;
+    };
+    for (let k = 0; k < total / 4; k++) for (const side of [-1, 1]) {
+      const px = x + side * (9 + Math.random() * 5), pz = 4 - k * 4 - Math.random() * 3, s = 0.8 + Math.random() * 0.6;
+      if (z === 1) {
+        put(crystal, gems[k % 2], px, 6 + Math.random() * 6, pz, s).scale.y = s * 2;
+        if (k % 3 === 0) put(new THREE.DodecahedronGeometry(2), makeMaterial(0x4d466b), px + side * 4, 3 + Math.random() * 7, pz).scale.y = 0.5;
+      } else {
+        put(trunk, bark, px, 3 * s, pz, s);
+        for (let j = 0; j < 3; j++) put(crown, leaves[(k + j) % 3], px, (5.8 + j * 1.7) * s, pz, s * (1 - j * 0.2));
+      }
     }
   }
   buildPuzzle(i) {
@@ -57,8 +78,8 @@ export class WorldManager {
     const list = this.segments[i], zone = ZONES[p.zone];
     const add = o => this.add(list, o);
     const doorway = () => {
-      for (const side of [-1, 1]) this.add(this.fixed, { x: x + side * 4, y: 0, z: end, w: 4, h: 8, d: 1, color: zone.wall, kind: "wall" });
-      this.add(this.fixed, { x, y: 5, z: end, w: 4, h: 3, d: 1, color: zone.wall, kind: "wall" });
+      for (const side of [-1, 1]) this.add(this.fixed, { x: x + side * 4, y: 0, z: end, w: 4, h: 6, d: 1, color: zone.wall, kind: "wall" });
+      this.add(this.fixed, { x, y: 5, z: end, w: 4, h: 1, d: 1, color: zone.wall, kind: "wall" });
     };
     const door = (kind, material, color, extra = {}) => add({ x, y: 0, z: end, w: 4, h: 5, d: 0.8, kind, material, color, ...extra });
     const plate = (px, pz, hidden = false) => add({ x: x + px, y: 0, z: a + pz, w: 1.8, h: 0.08, d: 1.8, kind: "plate", color: 0xffd76a, solid: false, material: hidden ? "hidden" : null });

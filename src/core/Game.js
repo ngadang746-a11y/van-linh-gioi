@@ -5,6 +5,7 @@ import { PUZZLES, ZONES, LENGTH } from "../missions/Puzzles.js";
 import { WorldManager, checkpoint, firstOfZone, countOfZone, startZ } from "../world/WorldManager.js";
 import { EchoSystem } from "../memory/EchoSystem.js";
 import { Player } from "../player/Player.js";
+import { Hands } from "../player/Hands.js";
 import { HUD } from "../ui/HUD.js";
 import { Menu } from "../ui/Menu.js";
 import { createControls } from "./Controls.js";
@@ -14,14 +15,19 @@ import { overlap } from "./Physics.js";
 
 export class Game {
   constructor(container) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: false });
-    this.renderer.setPixelRatio(1);
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.15;
     container.appendChild(this.renderer.domElement);
     this.camera = new THREE.PerspectiveCamera(75, 1, 0.1, 200);
     this.camera.rotation.order = "YXZ";
     const resize = () => {
       this.renderer.setSize(innerWidth, innerHeight, false);
       this.camera.aspect = innerWidth / innerHeight;
+      this.camera.fov = innerWidth > innerHeight ? 62 : 75;
       this.camera.updateProjectionMatrix();
     };
     addEventListener("resize", resize);
@@ -33,16 +39,21 @@ export class Game {
     this.hud = new HUD(this);
     this.menu = new Menu(this);
     this.input = createControls(this);
+    this.hands = new Hands();
     this.build();
     this.menu.splash();
   }
 
   build() {
     this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x334455, 1.7));
-    const sun = new THREE.DirectionalLight(0xfff0d0, 1.2);
-    sun.position.set(4, 12, 6);
-    this.scene.add(sun);
+    this.scene.add(new THREE.HemisphereLight(0xdceeff, 0x536047, 1.7));
+    const sun = this.sun = new THREE.DirectionalLight(0xfff0d6, 2.2);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 60 });
+    sun.shadow.bias = -0.0005;
+    sun.shadow.normalBias = 0.03;
+    this.scene.add(sun, sun.target);
     this.world = new WorldManager(this.scene);
     this.echoes = new EchoSystem(this.scene);
     this.laws = new LawManager(this);
@@ -147,6 +158,7 @@ export class Game {
     const dir = this.player.direction().setY(0).normalize();
     if (!this.laws.apply(t, this.law, dir)) return this.toast("Vật liệu này không phản ứng với " + law.name + ".");
     this.player.energy -= law.cost;
+    this.hands.cast();
     this.audio.play(200 + Object.keys(LAWS).indexOf(this.law) * 120);
     t.sync();
   }
@@ -229,10 +241,21 @@ export class Game {
   }
 
   frame(dt) {
-    if (this.running && !this.manual) this.step(dt, this.input.read());
+    // đang cầm dọc trên điện thoại thì tạm dừng
+    const portrait = matchMedia("(orientation:portrait) and (pointer:coarse)").matches;
+    if (this.running && !this.manual && !portrait) this.step(dt, this.input.read());
     const p = this.player;
     this.camera.position.set(p.pos.x, p.pos.y + 1.5, p.pos.z);
     this.camera.rotation.set(p.pitch, p.yaw, 0);
+    // nhịp bước chân: tính theo quãng đường thật sự đi được
+    const moved = this.last ? Math.hypot(p.pos.x - this.last.x, p.pos.z - this.last.z) : 0;
+    this.last = { x: p.pos.x, z: p.pos.z };
+    const walking = this.running && p.onGround && moved > 0.01 && moved < 1;
+    if (walking) this.stride = (this.stride ?? 0) + moved * 2.2;
+    if (walking) this.camera.position.y += Math.abs(Math.sin(this.stride)) * 0.035;
+    this.sun.position.set(p.pos.x - 7, 20, p.pos.z + 6);
+    this.sun.target.position.set(p.pos.x, 0, p.pos.z - 4);
     this.renderer.render(this.scene, this.camera);
+    if (this.running) this.hands.render(this.renderer, this.camera, dt, this.stride ?? 0, walking, this.law);
   }
 }
