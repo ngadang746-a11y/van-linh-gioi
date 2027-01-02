@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>SINH TỒN</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scene"></div>
+<div id="hud" hidden>
+  <div id="where"></div>
+  <div id="top"><button id="menuBtn">☰ Menu</button></div>
+  <div id="cross">•</div>
+  <div id="toast"></div>
+  <div id="joystick"><div id="stick"></div></div>
+  <div id="buttons">
+    <button id="doorBtn" hidden>Mở cửa</button>
+    <button id="lightBtn">🔦 Đèn pin</button>
+    <button id="runBtn">Chạy</button>
+  </div>
+</div>
+<div id="fade"></div>
+<div id="title">
+  <div id="card">
+    <h1>SINH TỒN</h1>
+    <p id="intro">Chung cư 15 tầng. Mỗi tầng 10 phòng. Tìm đường lên sân thượng.</p>
+    <button id="playBtn" disabled>Đang tải…</button>
+    <button id="newBtn" hidden>Chơi lại từ tầng 1</button>
+  </div>
+</div>
+<div id="rotate"><div><b>⟳ Xoay ngang điện thoại</b><br>Nếu không xoay, hãy bật “Tự động xoay”.</div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.171.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.171.0/examples/jsm/"}}</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
